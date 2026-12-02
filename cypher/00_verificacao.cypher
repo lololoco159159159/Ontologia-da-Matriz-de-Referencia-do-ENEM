@@ -58,3 +58,49 @@ RETURN COUNT { MATCH (n) WHERE NOT n:Enem } AS nos_sem_enem,
        COUNT { MATCH (a)-[r]->(b) WHERE NOT (a:Enem AND b:Enem) } AS relacoes_sem_enem,
        COUNT { MATCH (n:Enem) } AS nos_enem,
        COUNT { MATCH (a:Enem)-[r]->(b:Enem) } AS relacoes_enem;
+
+// 5. Contagens deste trabalho, por rótulo e por tipo de relação.
+MATCH (n:Enem)
+UNWIND labels(n) AS rotulo
+RETURN rotulo, count(*) AS nos
+ORDER BY rotulo;
+
+MATCH (:Enem)-[r]->(:Enem)
+RETURN type(r) AS tipo, count(*) AS relacoes
+ORDER BY tipo;
+
+// 6. Cardinalidades do modelo que o grafo não cumpre: cada regra diz quantas relações de um tipo saem de (ou
+//    chegam a) cada nó de um rótulo, no mínimo e no máximo (-1: sem máximo). Uma linha por regra violada, com
+//    o número de nós em falta. O recorte viola duas, porque traz uma só matriz de área e uma só prova.
+WITH [['EnemMatrizDeReferencia', 'TEM_EIXO_COGNITIVO', 'sai', 2, -1],
+      ['EnemMatrizDeReferencia', 'TEM_MATRIZ_DE_AREA', 'sai', 2, -1],
+      ['EnemEixoCognitivo', 'TEM_EIXO_COGNITIVO', 'chega', 1, 1],
+      ['EnemMatrizDeArea', 'TEM_MATRIZ_DE_AREA', 'chega', 1, 1],
+      ['EnemMatrizDeArea', 'TEM_COMPETENCIA', 'sai', 2, -1],
+      ['EnemMatrizDeArea', 'REFERE_SE_A', 'sai', 1, 1],
+      ['EnemAreaDoConhecimento', 'REFERE_SE_A', 'chega', 1, -1],
+      ['EnemCompetenciaDeArea', 'TEM_COMPETENCIA', 'chega', 1, 1],
+      ['EnemCompetenciaDeArea', 'TEM_HABILIDADE', 'sai', 2, -1],
+      ['EnemHabilidade', 'TEM_HABILIDADE', 'chega', 1, 1],
+      ['EnemEdicaoDoEnem', 'TEM_PROVA', 'sai', 2, -1],
+      ['EnemProva', 'TEM_PROVA', 'chega', 1, 1],
+      ['EnemProva', 'PERTENCE_A', 'sai', 1, 1],
+      ['EnemProva', 'TEM_CADERNO', 'sai', 1, -1],
+      ['EnemCaderno', 'TEM_CADERNO', 'chega', 1, 1],
+      ['EnemCaderno', 'TEM_QUESTAO', 'sai', 2, -1],
+      ['EnemQuestao', 'TEM_QUESTAO', 'chega', 1, 1],
+      ['EnemQuestao', 'APRESENTA', 'sai', 1, 1],
+      ['EnemItem', 'APRESENTA', 'chega', 1, -1],
+      ['EnemItem', 'AVALIA', 'sai', 1, 1]] AS regras
+UNWIND regras AS regra
+MATCH (n:Enem)
+WHERE regra[0] IN labels(n)
+WITH regra, n,
+     CASE regra[2]
+       WHEN 'sai' THEN COUNT { (n)-[r]->() WHERE type(r) = regra[1] }
+       ELSE COUNT { (n)<-[r]-() WHERE type(r) = regra[1] }
+     END AS grau
+WHERE grau < regra[3] OR (regra[4] >= 0 AND grau > regra[4])
+RETURN regra[0] AS rotulo, regra[1] AS relacao, regra[2] AS sentido, regra[3] AS minimo, regra[4] AS maximo,
+       grau, count(n) AS nos
+ORDER BY rotulo, relacao;

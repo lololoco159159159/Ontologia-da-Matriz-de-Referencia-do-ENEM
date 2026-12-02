@@ -62,8 +62,10 @@ passo_a_passo.md          este arquivo
 requisitos.md             especificação de requisitos (E1)
 proposta.md, especificacao.md, dados/   originais, intocados
 dados/importacao/         CSVs prontos para o LOAD CSV (gerados pelos scripts)
-scripts/                  Python sem bibliotecas extras: extrair a matriz, converter os itens, conferir as QCs
-ontologia/enem.tonto      o modelo; enem.ttl (exportação gUFO); diagramas/ (PNG, um por pacote)
+scripts/                  Python sem bibliotecas extras: extrair a matriz, converter os itens, conferir a carga
+                          e as QCs
+ontologia/enem.tonto      o modelo; enem.ttl (exportação gUFO); diagramas/ (PNG de cada pacote e SVG do
+                          modelo inteiro); views/ (a vista salva do diagrama)
 cypher/                   00_verificacao, 01_restricoes, 02_matriz, 03_itens, 04_consultas, 99_remover
 relatorio/                relatorio.tex, referencias.bib, figuras/
 ```
@@ -186,7 +188,12 @@ nas partes e em `temCaderno`, a de origem também.
   `gabarito` e `linguaEstrangeira`, que apontam para os `enum`) e 20 propriedades de dados.
   - **Mensagens:** uma só, informativa: a documentação do genset `aplicacao` não tem recurso RDF para anotar.
     O endereço é o do `@namespace`.
-- [x] **E2.4** *(02/12)* Diagramas, um por pacote, em PNG: `diagramas/matriz.png` e `diagramas/exame.png`.
+- [x] **E2.4** *(02/12)* Diagramas:
+  - um por pacote, em PNG: `diagramas/matriz.png` e `diagramas/exame.png`;
+  - o do modelo inteiro, em SVG: `diagramas/enem.svg`, com as posições das caixas salvas na vista
+    `views/enem.tontoview`, no tema escuro. Para regerar:
+    `tonto-view ontologia/enem.tonto --svg --dark --view ontologia/views/enem.tontoview` (o CLI
+    `@nemo-ufes/tonto-visualizer-cli` 0.3.5 reproduz o arquivo; só falta a quebra de linha final).
 - [x] **E2.5** *(02/12)* Revisão do modelo pela dupla antes da E3. Pontos anotados na revisão:
   - a documentação de `Prova` e de `CadernoAdaptado` diz que os cadernos adaptados "podem trazer menos" itens,
     mas, em Matemática, eles têm 45, com um item trocado; e a de `Caderno` diz que os cadernos de uma prova
@@ -237,40 +244,75 @@ nas partes e em `temCaderno`, a de origem também.
   validadas com `EXPLAIN` e ainda não aplicadas; o script roda no começo da E4.4.
 
 ### E4 — Implementação: o A-box
-- [ ] **E4.1 Matriz → CSV.** `scripts/extrair_matriz.py` lê o texto do PDF (`pdftotext`) e grava:
-  - `dados/importacao/eixos_cognitivos.csv`: 5 linhas;
-  - `dados/importacao/matriz_mt.csv`: 30 linhas (competência: número e descrição; habilidade: número e
-    descrição).
+- [x] **E4.1 Matriz → CSV.** *(02/12)* `scripts/extrair_matriz.py [--area MT]` lê o texto do PDF com o
+  `pdftotext -layout` e grava, em UTF-8:
+  - `dados/importacao/eixos_cognitivos.csv`: 5 linhas, com `matriz_referencia`, `numeral`, `sigla`, `nome` e
+    `descricao`;
+  - `dados/importacao/matriz_mt.csv`: 30 linhas, uma por habilidade, com `matriz_referencia`, `matriz_area`,
+    `area_sigla`, `area_nome`, `competencia_numero`, `competencia_descricao`, `habilidade_numero` e
+    `habilidade_descricao`.
 
-  O texto fica igual ao do PDF, só com as linhas quebradas juntadas, e é conferido contra o PDF. No texto
-  extraído, as competências 4 e 7 começam logo depois de uma quebra de página (`\f`), que a extração precisa
-  tratar.
-- [ ] **E4.2 Itens → UTF-8.** `scripts/converter_itens.py` grava uma cópia do arquivo do INEP em UTF-8, com
-  quebras de linha LF e **todas** as linhas; o filtro fica no Cypher, por parâmetro.
-- [ ] **E4.3 Comandos com sudo** (Lorenzo):
-  - `sudo systemctl start neo4j`;
-  - `sudo mkdir -p /var/lib/neo4j/import/enem && sudo cp ontologia_jp/dados/importacao/*.csv /var/lib/neo4j/import/enem/`.
+  Decisões e conferências:
+  - **Modo `-layout`:** o modo padrão do `pdftotext` apaga o hífen de "histórico-geográficos" (eixo II) ao
+    juntar as linhas. As linhas quebradas são juntadas com um espaço, ou sem espaço quando terminam em hífen
+    colado a uma palavra, que é mantido; no PDF, os dois casos ("histórico-geográficos" e
+    "científico-tecnológicas") são compostos com hífen. As quebras de página, antes das competências 4 e 7,
+    viram quebras de linha.
+  - **Nomes:** o da Matriz de Referência é o título do PDF, "MATRIZ DE REFERÊNCIA ENEM", em maiúsculas como no
+    documento (o PDF não tem título nos metadados); o da matriz de área é o título da seção ("Matriz de
+    Referência de Matemática e suas Tecnologias"); o da área é esse título sem "Matriz de Referência de". A
+    sigla vem do dicionário (`SG_AREA`: MT = Matemática).
+  - **Numeração:** o script para com erro se as competências não forem de 1 a n ou se as habilidades não
+    seguirem em sequência contínua. Testado nas quatro áreas: LC com 9 competências, MT com 7, CN com 8 e CH com
+    6, todas com 30 habilidades e de 3 a 5 por competência. Em Matemática: C1 H1–H5, C2 H6–H9, C3 H10–H14,
+    C4 H15–H18, C5 H19–H23, C6 H24–H26 e C7 H27–H30.
+  - **Texto:** os 42 textos (5 eixos, 7 competências e 30 habilidades) são iguais, letra por letra, aos de uma
+    transcrição do PDF feita à parte.
+- [x] **E4.2 Itens → UTF-8.** *(02/12)* `scripts/converter_itens.py` grava `dados/importacao/itens_prova_2018.csv`:
+  o arquivo do INEP em UTF-8, com quebras de linha LF e **todas** as linhas (1.850 e o cabeçalho, com 14
+  colunas); o filtro fica no Cypher, por parâmetro. O script relê os dois arquivos e confere que o conteúdo é o
+  mesmo; o `iconv` com a remoção do CR dá um arquivo idêntico.
+- [x] **E4.3 Comandos com sudo** (Lorenzo), da raiz do trabalho *(02/12)*:
+  - `sudo systemctl start neo4j`: o serviço está `disabled` e não sobe sozinho com a máquina, então este comando
+    vale depois de cada reinício;
+  - `sudo mkdir -p /var/lib/neo4j/import/enem && sudo cp dados/importacao/*.csv /var/lib/neo4j/import/enem/`.
 
-  A pasta de importação é do usuário `neo4j`.
-- [ ] **E4.4 Carga**, pelo `cypher-shell`, com cada script validado antes com `EXPLAIN` e tudo com `MERGE`
-  (rodar de novo não duplica):
-  - `cypher/01_restricoes.cypher`: as restrições, antes de qualquer `MERGE`;
-  - `cypher/02_matriz.cypher`: matriz, eixos, matriz de Matemática, área MT, competências e habilidades;
-  - `cypher/03_itens.cypher`, com os parâmetros `caderno = 459`, `ano = 2018` e `aplicacao = 'regular'` (o
-    dicionário lista o 459 como "Azul", sem "(Reaplicação)"; a cor vem da coluna `TX_COR`):
+  A pasta de importação é do usuário `neo4j`. Se os CSVs forem gerados de novo, é preciso copiá-los de novo. As
+  três cópias foram conferidas byte a byte com os arquivos gerados.
+- [x] **E4.4 Carga** *(02/12)*, pelo `cypher-shell`, com cada script validado antes com `EXPLAIN` (os 26 comandos
+  de `01`, `02`, `03` e `99` passaram sem erro) e tudo com `MERGE`. O modo de uso está no cabeçalho de cada
+  script.
+  - `cypher/01_restricoes.cypher`: as 11 restrições, 3 delas compostas, ativas e com os índices `ONLINE`;
+  - `cypher/02_matriz.cypher`, com o parâmetro `area = 'MT'`: matriz, eixos, matriz de Matemática, área MT,
+    competências e habilidades. Criou 6 + 39 nós e 5 + 39 relações;
+  - `cypher/03_itens.cypher`, com os parâmetros `caderno = 459`, `ano = 2018`, `aplicacao = 'regular'` e
+    `recurso = null` (o dicionário lista o 459 como "Azul", sem "(Reaplicação)" e sem adaptação; a cor vem da
+    coluna `TX_COR`). Criou 91 nós e 135 relações:
     - `LOAD CSV … FIELDTERMINATOR ';'`, filtrando `CO_PROVA = $caderno` e `IN_ITEM_ABAN = '0'`;
     - `MERGE` da edição, da prova (com o rótulo `EnemProvaRegular`), do caderno, das questões e dos itens;
     - `itemAdaptado` vem de `IN_ITEM_ADAPTADO`, e `linguaEstrangeira` de `TP_LINGUA`, só quando a coluna tem
       valor;
     - a habilidade é achada com `MATCH` (área + número), **nunca criada** pelo arquivo de itens.
-- [ ] **E4.5 Conferência:**
+- [x] **E4.5 Conferência** *(02/12)*, com o `00_verificacao.cypher` (que ganhou as contagens por rótulo e por tipo
+  de relação e as cardinalidades do modelo que o grafo não cumpre) e com o `scripts/conferir_carga.py`:
   - **Nós `:Enem`:** 136 = 1 matriz + 5 eixos + 1 matriz de área + 1 área + 7 competências + 30 habilidades +
-    1 edição + 1 prova (regular) + 1 caderno + 44 questões + 44 itens.
-  - **Relações:** 179 = 5 + 1 + 1 + 7 + 30 + 1 + 1 + 1 + 44 + 44 + 44.
-  - **Idempotência:** a segunda carga dá as mesmas contagens.
-  - **Dados de fora intactos:** o `00_verificacao.cypher`, rodado de novo, dá os mesmos 75 nós e 108 relações
-    sem `:Enem` da E3.1.
-- [ ] **E4.6** `cypher/99_remover.cypher`: `MATCH (n:Enem) DETACH DELETE n` e os `DROP CONSTRAINT enem_… IF EXISTS`.
+    1 edição + 1 prova (regular) + 1 caderno + 44 questões + 44 itens. Conferido, rótulo a rótulo.
+  - **Relações:** 179 = 5 + 1 + 1 + 7 + 30 + 1 + 1 + 1 + 44 + 44 + 44. Conferido, tipo a tipo.
+  - **Conteúdo:** o `conferir_carga.py` lê o grafo seguindo as relações e o compara, campo a campo, com os CSVs e
+    com o arquivo de itens. Os 5 eixos, as 30 habilidades (com a competência, a matriz e a área) e as 44 questões
+    (com o item, o gabarito, a habilidade, os parâmetros, o caderno, a prova e a edição) são iguais às fontes.
+    Cada rótulo tem só os atributos do modelo e as propriedades técnicas das chaves. No caderno 460, que não está
+    no grafo, o script acusa as 44 diferenças.
+  - **Cardinalidades:** o grafo cumpre as do modelo, menos as duas que o recorte não alcança: a Matriz de
+    Referência tem uma matriz de área, e a edição tem uma prova, onde o modelo pede ao menos duas (`[2..*]`).
+  - **Idempotência:** a segunda carga não criou nenhum nó nem relação, só regravou os mesmos valores, e as
+    contagens ficaram iguais.
+  - **Dados de fora intactos:** 75 nós e 108 relações sem `:Enem`, os mesmos da E3.1, e nenhum rótulo ou tipo
+    planejado em conflito.
+- [x] **E4.6** `cypher/99_remover.cypher` *(02/12)*: `MATCH (n:Enem) DETACH DELETE n` e os 11
+  `DROP CONSTRAINT enem_… IF EXISTS`. Testado: apagou 136 nós, 179 relações e as 11 restrições, e o banco voltou
+  ao estado da E3.1 (75 nós, 108 relações, os mesmos 9 rótulos e os 2 índices `LOOKUP`). A carga refeita do zero
+  (`01`, `02` e `03`) deu as mesmas estatísticas e passou em toda a conferência da E4.5; o grafo está carregado.
 
 ### E5 — Testes: as questões de competência
 - [ ] **E5.1** `cypher/04_consultas.cypher`, só leitura:
@@ -303,7 +345,7 @@ nas partes e em `temCaderno`, a de origem também.
 
 ### E7 — Fechamento
 - [ ] **E7.1** Repetir as conferências: `tonto check`, contagens, QCs e relatório.
-- [ ] **E7.2** Montar o `.zip`: o PDF, `ontologia/` (`.tonto`, `.ttl`, diagramas), `dados/importacao/`,
+- [ ] **E7.2** Montar o `.zip`: o PDF, `ontologia/` (`.tonto`, `.ttl`, diagramas e vista), `dados/importacao/`,
   `scripts/` e `cypher/`.
 
 ## Verificação, de ponta a ponta
