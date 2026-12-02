@@ -1,0 +1,746 @@
+# Written by `tonto gufo` from the tonto ontology enem, packages exame, matriz.
+# Change the model and export it again, rather than this file.
+
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix gufo: <http://purl.org/nemo/gufo#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix vann: <http://purl.org/vocab/vann/> .
+@prefix enem: <https://example.org/enem#> .
+
+<https://example.org/enem> a owl:Ontology ;
+    rdfs:label "ENEM: Matriz de Referência e itens das provas" ;
+    rdfs:comment """O que o ENEM avalia, segundo a Matriz de Referência do INEP, e como as questões
+dos cadernos de uma prova se ligam às habilidades dessa matriz.""" ;
+    owl:imports <http://purl.org/nemo/gufo#> ;
+    dcterms:description """O que o ENEM avalia, segundo a Matriz de Referência do INEP, e como as questões
+dos cadernos de uma prova se ligam às habilidades dessa matriz.""" ;
+    dcterms:title "ENEM: Matriz de Referência e itens das provas" ;
+    owl:versionInfo "1.0.0" ;
+    dcterms:creator "Lorenzo Fiorot", "Paula Monteverde" ;
+    vann:preferredNamespacePrefix "enem" ;
+    vann:preferredNamespaceUri "https://example.org/enem#" .
+
+enem:EdicaoDoEnem a owl:Class, gufo:Kind ;
+    rdfs:label "EdicaoDoEnem" ;
+    rdfs:comment "Edição anual do ENEM aplicada pelo INEP, como a de 2018." ;
+    rdfs:isDefinedBy <https://example.org/enem> ;
+    rdfs:subClassOf
+        gufo:FunctionalComplex,
+        [ a owl:Restriction ;
+          owl:onProperty enem:EdicaoDoEnem.ano ;
+          owl:cardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
+          owl:onProperty enem:EdicaoDoEnem.temProva ;
+          owl:onClass enem:Prova ;
+          owl:minQualifiedCardinality "2"^^xsd:nonNegativeInteger ] .
+
+enem:Prova a owl:Class, gufo:Kind ;
+    rdfs:label "Prova" ;
+    rdfs:comment """Prova objetiva de uma área do conhecimento numa aplicação de uma edição. Os cadernos
+de uma prova trazem os mesmos itens, salvo os adaptados, que podem trazer menos. A
+aplicação regular e a reaplicação têm itens diferentes, então cada uma tem a sua prova.""" ;
+    rdfs:isDefinedBy <https://example.org/enem> ;
+    rdfs:subClassOf
+        gufo:FunctionalComplex,
+        [ a owl:Restriction ;
+          owl:onProperty [ owl:inverseOf enem:EdicaoDoEnem.temProva ] ;
+          owl:onClass enem:EdicaoDoEnem ;
+          owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
+          owl:onProperty enem:Prova.pertenceA ;
+          owl:onClass enem:AreaDoConhecimento ;
+          owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
+          owl:onProperty enem:Prova.temCaderno ;
+          owl:someValuesFrom enem:Caderno ] ;
+    owl:equivalentClass [ a owl:Class ;
+                          owl:unionOf ( enem:ProvaDeReaplicacao enem:ProvaRegular ) ] .
+
+enem:ProvaRegular a owl:Class, gufo:SubKind ;
+    rdfs:label "ProvaRegular" ;
+    rdfs:comment "Prova da aplicação regular da edição." ;
+    rdfs:isDefinedBy <https://example.org/enem> ;
+    rdfs:subClassOf enem:Prova .
+
+enem:ProvaDeReaplicacao a owl:Class, gufo:SubKind ;
+    rdfs:label "ProvaDeReaplicacao" ;
+    rdfs:comment "Prova da reaplicação da edição, com itens diferentes dos da aplicação regular." ;
+    rdfs:isDefinedBy <https://example.org/enem> ;
+    rdfs:subClassOf enem:Prova .
+
+enem:Caderno a owl:Class, gufo:Kind ;
+    rdfs:label "Caderno" ;
+    rdfs:comment """Caderno de uma prova, que o INEP chama de tipo de prova, identificado por um código e
+uma cor. Os cadernos de uma prova trazem os mesmos itens em ordens diferentes.""" ;
+    rdfs:isDefinedBy <https://example.org/enem> ;
+    rdfs:subClassOf
+        gufo:FunctionalComplex,
+        [ a owl:Restriction ;
+          owl:onProperty enem:Caderno.codigo ;
+          owl:cardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
+          owl:onProperty enem:Caderno.cor ;
+          owl:onClass enem:Cor ;
+          owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
+          owl:onProperty [ owl:inverseOf enem:Prova.temCaderno ] ;
+          owl:onClass enem:Prova ;
+          owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
+          owl:onProperty enem:Caderno.temQuestao ;
+          owl:onClass enem:Questao ;
+          owl:minQualifiedCardinality "2"^^xsd:nonNegativeInteger ] .
+
+enem:CadernoAdaptado a owl:Class, gufo:SubKind ;
+    rdfs:label "CadernoAdaptado" ;
+    rdfs:comment """Caderno adaptado da aplicação regular: o do ledor e a videoprova em Libras. Pode
+trazer menos itens que os cadernos comuns da mesma prova.""" ;
+    rdfs:isDefinedBy <https://example.org/enem> ;
+    rdfs:subClassOf
+        enem:Caderno,
+        [ a owl:Restriction ;
+          owl:onProperty enem:CadernoAdaptado.recurso ;
+          owl:onClass enem:RecursoDeAcessibilidade ;
+          owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ] .
+
+enem:Questao a owl:Class, gufo:Kind ;
+    rdfs:label "Questao" ;
+    rdfs:comment """Questão de um caderno: a posição em que o caderno apresenta um item. Nas posições 1 a
+5 de Linguagens, o caderno traz duas questões na mesma posição, uma de inglês e uma de
+espanhol, e o participante responde só a da língua que escolheu.""" ;
+    rdfs:isDefinedBy <https://example.org/enem> ;
+    rdfs:subClassOf
+        gufo:FunctionalComplex,
+        [ a owl:Restriction ;
+          owl:onProperty enem:Questao.posicao ;
+          owl:cardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
+          owl:onProperty enem:Questao.itemAdaptado ;
+          owl:cardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
+          owl:onProperty [ owl:inverseOf enem:Caderno.temQuestao ] ;
+          owl:onClass enem:Caderno ;
+          owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
+          owl:onProperty enem:Questao.apresenta ;
+          owl:onClass enem:Item ;
+          owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ] .
+
+enem:Item a owl:Class, gufo:Kind ;
+    rdfs:label "Item" ;
+    rdfs:comment """Item do ENEM, identificado por um código. O gabarito, a habilidade avaliada, a língua
+e os parâmetros da TRI são do item: são os mesmos em todos os cadernos em que ele
+aparece. Os itens anulados ficam fora do escopo.""" ;
+    rdfs:isDefinedBy <https://example.org/enem> ;
+    rdfs:subClassOf
+        gufo:FunctionalComplex,
+        [ a owl:Restriction ;
+          owl:onProperty enem:Item.codigo ;
+          owl:cardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
+          owl:onProperty enem:Item.gabarito ;
+          owl:onClass enem:Alternativa ;
+          owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
+          owl:onProperty enem:Item.linguaEstrangeira ;
+          owl:onClass enem:LinguaEstrangeira ;
+          owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
+          owl:onProperty enem:Item.parametroA ;
+          owl:maxCardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
+          owl:onProperty enem:Item.parametroB ;
+          owl:maxCardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
+          owl:onProperty enem:Item.parametroC ;
+          owl:maxCardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
+          owl:onProperty [ owl:inverseOf enem:Questao.apresenta ] ;
+          owl:someValuesFrom enem:Questao ],
+        [ a owl:Restriction ;
+          owl:onProperty enem:Item.avalia ;
+          owl:onClass enem:Habilidade ;
+          owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ] .
+
+enem:Alternativa a owl:Class, gufo:AbstractIndividualType ;
+    rdfs:label "Alternativa" ;
+    rdfs:comment "Alternativas de resposta de um item." ;
+    rdfs:isDefinedBy <https://example.org/enem> ;
+    rdfs:subClassOf gufo:QualityValue ;
+    owl:equivalentClass [ a owl:Class ;
+                          owl:oneOf (
+                              enem:Alternativa.A
+                              enem:Alternativa.B
+                              enem:Alternativa.C
+                              enem:Alternativa.D
+                              enem:Alternativa.E
+                          ) ] .
+
+enem:Alternativa.A a owl:NamedIndividual, enem:Alternativa ;
+    rdfs:label "A" ;
+    rdfs:isDefinedBy <https://example.org/enem> .
+
+enem:Alternativa.B a owl:NamedIndividual, enem:Alternativa ;
+    rdfs:label "B" ;
+    rdfs:isDefinedBy <https://example.org/enem> .
+
+enem:Alternativa.C a owl:NamedIndividual, enem:Alternativa ;
+    rdfs:label "C" ;
+    rdfs:isDefinedBy <https://example.org/enem> .
+
+enem:Alternativa.D a owl:NamedIndividual, enem:Alternativa ;
+    rdfs:label "D" ;
+    rdfs:isDefinedBy <https://example.org/enem> .
+
+enem:Alternativa.E a owl:NamedIndividual, enem:Alternativa ;
+    rdfs:label "E" ;
+    rdfs:isDefinedBy <https://example.org/enem> .
+
+[] a owl:AllDifferent ;
+    owl:distinctMembers (
+        enem:Alternativa.A
+        enem:Alternativa.B
+        enem:Alternativa.C
+        enem:Alternativa.D
+        enem:Alternativa.E
+    ) .
+
+enem:Cor a owl:Class, gufo:AbstractIndividualType ;
+    rdfs:label "Cor" ;
+    rdfs:comment "Cores dos cadernos." ;
+    rdfs:isDefinedBy <https://example.org/enem> ;
+    rdfs:subClassOf gufo:QualityValue ;
+    owl:equivalentClass [ a owl:Class ;
+                          owl:oneOf (
+                              enem:Cor.Amarela
+                              enem:Cor.Azul
+                              enem:Cor.Branca
+                              enem:Cor.Cinza
+                              enem:Cor.Laranja
+                              enem:Cor.Rosa
+                              enem:Cor.Verde
+                          ) ] .
+
+enem:Cor.Amarela a owl:NamedIndividual, enem:Cor ;
+    rdfs:label "Amarela" ;
+    rdfs:isDefinedBy <https://example.org/enem> .
+
+enem:Cor.Azul a owl:NamedIndividual, enem:Cor ;
+    rdfs:label "Azul" ;
+    rdfs:isDefinedBy <https://example.org/enem> .
+
+enem:Cor.Branca a owl:NamedIndividual, enem:Cor ;
+    rdfs:label "Branca" ;
+    rdfs:isDefinedBy <https://example.org/enem> .
+
+enem:Cor.Cinza a owl:NamedIndividual, enem:Cor ;
+    rdfs:label "Cinza" ;
+    rdfs:isDefinedBy <https://example.org/enem> .
+
+enem:Cor.Laranja a owl:NamedIndividual, enem:Cor ;
+    rdfs:label "Laranja" ;
+    rdfs:isDefinedBy <https://example.org/enem> .
+
+enem:Cor.Rosa a owl:NamedIndividual, enem:Cor ;
+    rdfs:label "Rosa" ;
+    rdfs:isDefinedBy <https://example.org/enem> .
+
+enem:Cor.Verde a owl:NamedIndividual, enem:Cor ;
+    rdfs:label "Verde" ;
+    rdfs:isDefinedBy <https://example.org/enem> .
+
+[] a owl:AllDifferent ;
+    owl:distinctMembers (
+        enem:Cor.Amarela
+        enem:Cor.Azul
+        enem:Cor.Branca
+        enem:Cor.Cinza
+        enem:Cor.Laranja
+        enem:Cor.Rosa
+        enem:Cor.Verde
+    ) .
+
+enem:LinguaEstrangeira a owl:Class, gufo:AbstractIndividualType ;
+    rdfs:label "LinguaEstrangeira" ;
+    rdfs:comment "Línguas estrangeiras da prova de Linguagens." ;
+    rdfs:isDefinedBy <https://example.org/enem> ;
+    rdfs:subClassOf gufo:QualityValue ;
+    owl:equivalentClass [ a owl:Class ;
+                          owl:oneOf (
+                              enem:LinguaEstrangeira.Espanhol
+                              enem:LinguaEstrangeira.Ingles
+                          ) ] .
+
+enem:LinguaEstrangeira.Ingles a owl:NamedIndividual, enem:LinguaEstrangeira ;
+    rdfs:label "Ingles" ;
+    rdfs:isDefinedBy <https://example.org/enem> .
+
+enem:LinguaEstrangeira.Espanhol a owl:NamedIndividual, enem:LinguaEstrangeira ;
+    rdfs:label "Espanhol" ;
+    rdfs:isDefinedBy <https://example.org/enem> .
+
+[] a owl:AllDifferent ;
+    owl:distinctMembers ( enem:LinguaEstrangeira.Espanhol enem:LinguaEstrangeira.Ingles ) .
+
+enem:RecursoDeAcessibilidade a owl:Class, gufo:AbstractIndividualType ;
+    rdfs:label "RecursoDeAcessibilidade" ;
+    rdfs:comment "Recursos de acessibilidade dos cadernos adaptados." ;
+    rdfs:isDefinedBy <https://example.org/enem> ;
+    rdfs:subClassOf gufo:QualityValue ;
+    owl:equivalentClass [ a owl:Class ;
+                          owl:oneOf (
+                              enem:RecursoDeAcessibilidade.Ledor
+                              enem:RecursoDeAcessibilidade.VideoprovaEmLibras
+                          ) ] .
+
+enem:RecursoDeAcessibilidade.Ledor a owl:NamedIndividual, enem:RecursoDeAcessibilidade ;
+    rdfs:label "Ledor" ;
+    rdfs:isDefinedBy <https://example.org/enem> .
+
+enem:RecursoDeAcessibilidade.VideoprovaEmLibras a
+        owl:NamedIndividual,
+        enem:RecursoDeAcessibilidade ;
+    rdfs:label "VideoprovaEmLibras" ;
+    rdfs:isDefinedBy <https://example.org/enem> .
+
+[] a owl:AllDifferent ;
+    owl:distinctMembers (
+        enem:RecursoDeAcessibilidade.Ledor
+        enem:RecursoDeAcessibilidade.VideoprovaEmLibras
+    ) .
+
+enem:MatrizDeReferencia a owl:Class, gufo:Kind ;
+    rdfs:label "MatrizDeReferencia" ;
+    rdfs:comment """Documento do INEP que define o que o ENEM avalia. É formado pelos eixos cognitivos
+e pelas matrizes das quatro áreas do conhecimento.""" ;
+    rdfs:isDefinedBy <https://example.org/enem> ;
+    rdfs:subClassOf
+        gufo:FunctionalComplex,
+        [ a owl:Restriction ;
+          owl:onProperty enem:MatrizDeReferencia.nome ;
+          owl:cardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
+          owl:onProperty enem:MatrizDeReferencia.temEixoCognitivo ;
+          owl:onClass enem:EixoCognitivo ;
+          owl:minQualifiedCardinality "2"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
+          owl:onProperty enem:MatrizDeReferencia.temMatrizDeArea ;
+          owl:onClass enem:MatrizDeArea ;
+          owl:minQualifiedCardinality "2"^^xsd:nonNegativeInteger ] .
+
+enem:EixoCognitivo a owl:Class, gufo:Kind ;
+    rdfs:label "EixoCognitivo" ;
+    rdfs:comment """Eixo cognitivo da Matriz de Referência, comum a todas as áreas do conhecimento, como
+\"III. Enfrentar situações-problema (SP)\". A matriz não liga os eixos a competências,
+habilidades ou itens.""" ;
+    rdfs:isDefinedBy <https://example.org/enem> ;
+    rdfs:subClassOf
+        gufo:FunctionalComplex,
+        [ a owl:Restriction ;
+          owl:onProperty enem:EixoCognitivo.numeral ;
+          owl:cardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
+          owl:onProperty enem:EixoCognitivo.sigla ;
+          owl:cardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
+          owl:onProperty enem:EixoCognitivo.nome ;
+          owl:cardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
+          owl:onProperty enem:EixoCognitivo.descricao ;
+          owl:cardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
+          owl:onProperty [ owl:inverseOf enem:MatrizDeReferencia.temEixoCognitivo ] ;
+          owl:onClass enem:MatrizDeReferencia ;
+          owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ] .
+
+enem:AreaDoConhecimento a owl:Class, gufo:Kind ;
+    rdfs:label "AreaDoConhecimento" ;
+    rdfs:comment "Área do conhecimento em que o ENEM se organiza, como Matemática e suas Tecnologias." ;
+    rdfs:isDefinedBy <https://example.org/enem> ;
+    rdfs:subClassOf
+        gufo:FunctionalComplex,
+        [ a owl:Restriction ;
+          owl:onProperty enem:AreaDoConhecimento.sigla ;
+          owl:cardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
+          owl:onProperty enem:AreaDoConhecimento.nome ;
+          owl:cardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
+          owl:onProperty [ owl:inverseOf enem:MatrizDeArea.refereSeA ] ;
+          owl:someValuesFrom enem:MatrizDeArea ] .
+
+enem:MatrizDeArea a owl:Class, gufo:Kind ;
+    rdfs:label "MatrizDeArea" ;
+    rdfs:comment """Parte da Matriz de Referência dedicada a uma área do conhecimento, com as
+competências de área e as habilidades que o ENEM avalia nessa área.""" ;
+    rdfs:isDefinedBy <https://example.org/enem> ;
+    rdfs:subClassOf
+        gufo:FunctionalComplex,
+        [ a owl:Restriction ;
+          owl:onProperty enem:MatrizDeArea.nome ;
+          owl:cardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
+          owl:onProperty [ owl:inverseOf enem:MatrizDeReferencia.temMatrizDeArea ] ;
+          owl:onClass enem:MatrizDeReferencia ;
+          owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
+          owl:onProperty enem:MatrizDeArea.temCompetencia ;
+          owl:onClass enem:CompetenciaDeArea ;
+          owl:minQualifiedCardinality "2"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
+          owl:onProperty enem:MatrizDeArea.refereSeA ;
+          owl:onClass enem:AreaDoConhecimento ;
+          owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ] .
+
+enem:CompetenciaDeArea a owl:Class, gufo:Kind ;
+    rdfs:label "CompetenciaDeArea" ;
+    rdfs:comment """Competência de uma matriz de área, numerada dentro da área (\"Competência de área 1\").
+Cada competência reúne de 3 a 5 habilidades.""" ;
+    rdfs:isDefinedBy <https://example.org/enem> ;
+    rdfs:subClassOf
+        gufo:FunctionalComplex,
+        [ a owl:Restriction ;
+          owl:onProperty enem:CompetenciaDeArea.numero ;
+          owl:cardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
+          owl:onProperty enem:CompetenciaDeArea.descricao ;
+          owl:cardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
+          owl:onProperty [ owl:inverseOf enem:MatrizDeArea.temCompetencia ] ;
+          owl:onClass enem:MatrizDeArea ;
+          owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
+          owl:onProperty enem:CompetenciaDeArea.temHabilidade ;
+          owl:onClass enem:Habilidade ;
+          owl:minQualifiedCardinality "2"^^xsd:nonNegativeInteger ] .
+
+enem:Habilidade a owl:Class, gufo:Kind ;
+    rdfs:label "Habilidade" ;
+    rdfs:comment """Habilidade de uma matriz de área, numerada de H1 a H30 dentro da área, em sequência
+contínua pelas competências. A habilidade é identificada pela área e pelo número:
+MT e 12 é a H12 da matriz de Matemática.""" ;
+    rdfs:isDefinedBy <https://example.org/enem> ;
+    rdfs:subClassOf
+        gufo:FunctionalComplex,
+        [ a owl:Restriction ;
+          owl:onProperty enem:Habilidade.numero ;
+          owl:cardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
+          owl:onProperty enem:Habilidade.descricao ;
+          owl:cardinality "1"^^xsd:nonNegativeInteger ],
+        [ a owl:Restriction ;
+          owl:onProperty [ owl:inverseOf enem:CompetenciaDeArea.temHabilidade ] ;
+          owl:onClass enem:CompetenciaDeArea ;
+          owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ] .
+
+[] a owl:AllDisjointClasses ;
+    owl:members ( enem:ProvaDeReaplicacao enem:ProvaRegular ) .
+
+enem:EdicaoDoEnem.ano a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "ano" ;
+    rdfs:comment "Ano da edição." ;
+    rdfs:isDefinedBy <https://example.org/enem> ;
+    rdfs:domain enem:EdicaoDoEnem ;
+    rdfs:range xsd:decimal ;
+    rdfs:subPropertyOf gufo:hasQualityValue .
+
+enem:Caderno.codigo a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "codigo" ;
+    rdfs:comment "Código do caderno nos microdados do INEP (CO_PROVA), como 459." ;
+    rdfs:isDefinedBy <https://example.org/enem> ;
+    rdfs:domain enem:Caderno ;
+    rdfs:range xsd:decimal ;
+    rdfs:subPropertyOf gufo:hasQualityValue .
+
+enem:Caderno.cor a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "cor" ;
+    rdfs:comment "Cor do caderno." ;
+    rdfs:isDefinedBy <https://example.org/enem> ;
+    rdfs:domain enem:Caderno ;
+    rdfs:range enem:Cor ;
+    rdfs:subPropertyOf gufo:hasReifiedQualityValue .
+
+enem:CadernoAdaptado.recurso a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "recurso" ;
+    rdfs:comment "Recurso de acessibilidade para o qual o caderno foi adaptado." ;
+    rdfs:isDefinedBy <https://example.org/enem> ;
+    rdfs:domain enem:CadernoAdaptado ;
+    rdfs:range enem:RecursoDeAcessibilidade ;
+    rdfs:subPropertyOf gufo:hasReifiedQualityValue .
+
+enem:Questao.posicao a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "posicao" ;
+    rdfs:comment "Posição da questão no caderno (CO_POSICAO), de 1 a 180 na numeração da edição." ;
+    rdfs:isDefinedBy <https://example.org/enem> ;
+    rdfs:domain enem:Questao ;
+    rdfs:range xsd:decimal ;
+    rdfs:subPropertyOf gufo:hasQualityValue .
+
+enem:Questao.itemAdaptado a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "itemAdaptado" ;
+    rdfs:comment "Se o item aparece adaptado nesta questão (IN_ITEM_ADAPTADO)." ;
+    rdfs:isDefinedBy <https://example.org/enem> ;
+    rdfs:domain enem:Questao ;
+    rdfs:range xsd:boolean ;
+    rdfs:subPropertyOf gufo:hasQualityValue .
+
+enem:Item.codigo a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "codigo" ;
+    rdfs:comment "Código do item nos microdados do INEP (CO_ITEM)." ;
+    rdfs:isDefinedBy <https://example.org/enem> ;
+    rdfs:domain enem:Item ;
+    rdfs:range xsd:decimal ;
+    rdfs:subPropertyOf gufo:hasQualityValue .
+
+enem:Item.gabarito a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "gabarito" ;
+    rdfs:comment "Alternativa correta." ;
+    rdfs:isDefinedBy <https://example.org/enem> ;
+    rdfs:domain enem:Item ;
+    rdfs:range enem:Alternativa ;
+    rdfs:subPropertyOf gufo:hasReifiedQualityValue .
+
+enem:Item.linguaEstrangeira a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "linguaEstrangeira" ;
+    rdfs:comment "Língua estrangeira do item, só nos itens de inglês e de espanhol de Linguagens." ;
+    rdfs:isDefinedBy <https://example.org/enem> ;
+    rdfs:domain enem:Item ;
+    rdfs:range enem:LinguaEstrangeira ;
+    rdfs:subPropertyOf gufo:hasReifiedQualityValue .
+
+enem:Item.parametroA a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "parametroA" ;
+    rdfs:comment """Parâmetro a da TRI, a discriminação: o quanto o item separa quem domina a
+habilidade de quem não a domina. Ausente nos itens abandonados.""" ;
+    rdfs:isDefinedBy <https://example.org/enem> ;
+    rdfs:domain enem:Item ;
+    rdfs:range xsd:decimal ;
+    rdfs:subPropertyOf gufo:hasQualityValue .
+
+enem:Item.parametroB a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "parametroB" ;
+    rdfs:comment """Parâmetro b da TRI, a dificuldade: quanto maior, mais difícil é o item. Ausente
+nos itens abandonados.""" ;
+    rdfs:isDefinedBy <https://example.org/enem> ;
+    rdfs:domain enem:Item ;
+    rdfs:range xsd:decimal ;
+    rdfs:subPropertyOf gufo:hasQualityValue .
+
+enem:Item.parametroC a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "parametroC" ;
+    rdfs:comment """Parâmetro c da TRI, o acerto ao acaso: a probabilidade de acertar o item sem
+dominar a habilidade. Ausente nos itens abandonados.""" ;
+    rdfs:isDefinedBy <https://example.org/enem> ;
+    rdfs:domain enem:Item ;
+    rdfs:range xsd:decimal ;
+    rdfs:subPropertyOf gufo:hasQualityValue .
+
+enem:MatrizDeReferencia.nome a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "nome" ;
+    rdfs:comment "Nome do documento, como \"Matriz de Referência Enem\"." ;
+    rdfs:isDefinedBy <https://example.org/enem> ;
+    rdfs:domain enem:MatrizDeReferencia ;
+    rdfs:range xsd:string ;
+    rdfs:subPropertyOf gufo:hasQualityValue .
+
+enem:EixoCognitivo.numeral a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "numeral" ;
+    rdfs:comment "Numeral romano do eixo, de I a V." ;
+    rdfs:isDefinedBy <https://example.org/enem> ;
+    rdfs:domain enem:EixoCognitivo ;
+    rdfs:range xsd:string ;
+    rdfs:subPropertyOf gufo:hasQualityValue .
+
+enem:EixoCognitivo.sigla a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "sigla" ;
+    rdfs:comment "Sigla do eixo, como SP." ;
+    rdfs:isDefinedBy <https://example.org/enem> ;
+    rdfs:domain enem:EixoCognitivo ;
+    rdfs:range xsd:string ;
+    rdfs:subPropertyOf gufo:hasQualityValue .
+
+enem:EixoCognitivo.nome a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "nome" ;
+    rdfs:comment "Nome do eixo, como \"Enfrentar situações-problema\"." ;
+    rdfs:isDefinedBy <https://example.org/enem> ;
+    rdfs:domain enem:EixoCognitivo ;
+    rdfs:range xsd:string ;
+    rdfs:subPropertyOf gufo:hasQualityValue .
+
+enem:EixoCognitivo.descricao a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "descricao" ;
+    rdfs:comment "Texto do eixo na matriz." ;
+    rdfs:isDefinedBy <https://example.org/enem> ;
+    rdfs:domain enem:EixoCognitivo ;
+    rdfs:range xsd:string ;
+    rdfs:subPropertyOf gufo:hasQualityValue .
+
+enem:AreaDoConhecimento.sigla a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "sigla" ;
+    rdfs:comment "Sigla da área: CH, CN, LC ou MT." ;
+    rdfs:isDefinedBy <https://example.org/enem> ;
+    rdfs:domain enem:AreaDoConhecimento ;
+    rdfs:range xsd:string ;
+    rdfs:subPropertyOf gufo:hasQualityValue .
+
+enem:AreaDoConhecimento.nome a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "nome" ;
+    rdfs:comment "Nome da área, como \"Matemática e suas Tecnologias\"." ;
+    rdfs:isDefinedBy <https://example.org/enem> ;
+    rdfs:domain enem:AreaDoConhecimento ;
+    rdfs:range xsd:string ;
+    rdfs:subPropertyOf gufo:hasQualityValue .
+
+enem:MatrizDeArea.nome a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "nome" ;
+    rdfs:comment "Nome da matriz, como \"Matriz de Referência de Matemática e suas Tecnologias\"." ;
+    rdfs:isDefinedBy <https://example.org/enem> ;
+    rdfs:domain enem:MatrizDeArea ;
+    rdfs:range xsd:string ;
+    rdfs:subPropertyOf gufo:hasQualityValue .
+
+enem:CompetenciaDeArea.numero a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "numero" ;
+    rdfs:comment "Número da competência dentro da área." ;
+    rdfs:isDefinedBy <https://example.org/enem> ;
+    rdfs:domain enem:CompetenciaDeArea ;
+    rdfs:range xsd:decimal ;
+    rdfs:subPropertyOf gufo:hasQualityValue .
+
+enem:CompetenciaDeArea.descricao a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "descricao" ;
+    rdfs:comment "Texto da competência na matriz." ;
+    rdfs:isDefinedBy <https://example.org/enem> ;
+    rdfs:domain enem:CompetenciaDeArea ;
+    rdfs:range xsd:string ;
+    rdfs:subPropertyOf gufo:hasQualityValue .
+
+enem:Habilidade.numero a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "numero" ;
+    rdfs:comment "Número da habilidade dentro da área, de 1 a 30." ;
+    rdfs:isDefinedBy <https://example.org/enem> ;
+    rdfs:domain enem:Habilidade ;
+    rdfs:range xsd:decimal ;
+    rdfs:subPropertyOf gufo:hasQualityValue .
+
+enem:Habilidade.descricao a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "descricao" ;
+    rdfs:comment "Texto da habilidade na matriz." ;
+    rdfs:isDefinedBy <https://example.org/enem> ;
+    rdfs:domain enem:Habilidade ;
+    rdfs:range xsd:string ;
+    rdfs:subPropertyOf gufo:hasQualityValue .
+
+enem:EdicaoDoEnem.temProva a owl:ObjectProperty, owl:InverseFunctionalProperty ;
+    rdfs:label "temProva" ;
+    rdfs:comment "As provas objetivas da edição." ;
+    rdfs:isDefinedBy <https://example.org/enem> ;
+    rdfs:domain enem:EdicaoDoEnem ;
+    rdfs:range enem:Prova ;
+    rdfs:subPropertyOf [ owl:inverseOf gufo:isComponentOf ] .
+
+enem:Prova.pertenceA a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "pertenceA" ;
+    rdfs:comment "A área do conhecimento que a prova avalia." ;
+    rdfs:isDefinedBy <https://example.org/enem> ;
+    rdfs:domain enem:Prova ;
+    rdfs:range enem:AreaDoConhecimento .
+
+enem:Prova.temCaderno a owl:ObjectProperty, owl:InverseFunctionalProperty ;
+    rdfs:label "temCaderno" ;
+    rdfs:comment "Os cadernos da prova." ;
+    rdfs:isDefinedBy <https://example.org/enem> ;
+    rdfs:domain enem:Prova ;
+    rdfs:range enem:Caderno .
+
+enem:Caderno.temQuestao a owl:ObjectProperty, owl:InverseFunctionalProperty ;
+    rdfs:label "temQuestao" ;
+    rdfs:comment """As questões do caderno, uma em cada posição, salvo nas posições de língua
+estrangeira de Linguagens, que têm duas.""" ;
+    rdfs:isDefinedBy <https://example.org/enem> ;
+    rdfs:domain enem:Caderno ;
+    rdfs:range enem:Questao ;
+    rdfs:subPropertyOf [ owl:inverseOf gufo:isComponentOf ] .
+
+enem:Questao.apresenta a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "apresenta" ;
+    rdfs:comment """O item que a questão apresenta. O mesmo item aparece em vários cadernos, em posições
+diferentes.""" ;
+    rdfs:isDefinedBy <https://example.org/enem> ;
+    rdfs:domain enem:Questao ;
+    rdfs:range enem:Item .
+
+enem:Item.avalia a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "avalia" ;
+    rdfs:comment """A habilidade da matriz que o item avalia. É sempre uma habilidade da matriz da mesma
+área da prova em que o item aparece: nos microdados, ela vem como a área do item e um
+número de 1 a 30.""" ;
+    rdfs:isDefinedBy <https://example.org/enem> ;
+    rdfs:domain enem:Item ;
+    rdfs:range enem:Habilidade .
+
+enem:MatrizDeReferencia.temEixoCognitivo a owl:ObjectProperty, owl:InverseFunctionalProperty ;
+    rdfs:label "temEixoCognitivo" ;
+    rdfs:comment "Os eixos cognitivos definidos pela Matriz de Referência." ;
+    rdfs:isDefinedBy <https://example.org/enem> ;
+    rdfs:domain enem:MatrizDeReferencia ;
+    rdfs:range enem:EixoCognitivo ;
+    rdfs:subPropertyOf [ owl:inverseOf gufo:isComponentOf ] .
+
+enem:MatrizDeReferencia.temMatrizDeArea a owl:ObjectProperty, owl:InverseFunctionalProperty ;
+    rdfs:label "temMatrizDeArea" ;
+    rdfs:comment "As matrizes das áreas do conhecimento que compõem a Matriz de Referência." ;
+    rdfs:isDefinedBy <https://example.org/enem> ;
+    rdfs:domain enem:MatrizDeReferencia ;
+    rdfs:range enem:MatrizDeArea ;
+    rdfs:subPropertyOf [ owl:inverseOf gufo:isComponentOf ] .
+
+enem:MatrizDeArea.temCompetencia a owl:ObjectProperty, owl:InverseFunctionalProperty ;
+    rdfs:label "temCompetencia" ;
+    rdfs:comment "As competências de área de uma matriz de área." ;
+    rdfs:isDefinedBy <https://example.org/enem> ;
+    rdfs:domain enem:MatrizDeArea ;
+    rdfs:range enem:CompetenciaDeArea ;
+    rdfs:subPropertyOf [ owl:inverseOf gufo:isComponentOf ] .
+
+enem:CompetenciaDeArea.temHabilidade a owl:ObjectProperty, owl:InverseFunctionalProperty ;
+    rdfs:label "temHabilidade" ;
+    rdfs:comment "As habilidades de uma competência de área." ;
+    rdfs:isDefinedBy <https://example.org/enem> ;
+    rdfs:domain enem:CompetenciaDeArea ;
+    rdfs:range enem:Habilidade ;
+    rdfs:subPropertyOf [ owl:inverseOf gufo:isComponentOf ] .
+
+enem:MatrizDeArea.refereSeA a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "refereSeA" ;
+    rdfs:comment "A área do conhecimento de que trata a matriz de área." ;
+    rdfs:isDefinedBy <https://example.org/enem> ;
+    rdfs:domain enem:MatrizDeArea ;
+    rdfs:range enem:AreaDoConhecimento .
+
+[] a owl:AllDisjointClasses ;
+    owl:members (
+        enem:AreaDoConhecimento
+        enem:Caderno
+        enem:CompetenciaDeArea
+        enem:EdicaoDoEnem
+        enem:EixoCognitivo
+        enem:Habilidade
+        enem:Item
+        enem:MatrizDeArea
+        enem:MatrizDeReferencia
+        enem:Prova
+        enem:Questao
+    ) .
+
+dcterms:creator a owl:AnnotationProperty .
+
+dcterms:description a owl:AnnotationProperty .
+
+dcterms:title a owl:AnnotationProperty .
+
+vann:preferredNamespacePrefix a owl:AnnotationProperty .
+
+vann:preferredNamespaceUri a owl:AnnotationProperty .

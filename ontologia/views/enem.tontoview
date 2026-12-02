@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "content": {
+    "scope": "file",
+    "showExternalReferences": true,
+    "showDatatypes": true,
+    "showGensets": true,
+    "derivedMaterialMode": "both"
+  },
+  "display": {
+    "taxonomyOnly": false,
+    "partonomyOnly": false,
+    "routing": "straight",
+    "fontFamily": "sans",
+    "fontSize": "medium",
+    "showAttributes": true,
+    "showCardinalities": true,
+    "showExactlyOne": false,
+    "showRelationNames": true,
+    "showRelationStereotypes": true,
+    "showEndDecorations": true,
+    "showRoleNames": true,
+    "showColors": true,
+    "transparentBackground": false,
+    "showLegend": false,
+    "showPackageGroups": true,
+    "qualifyNames": false
+  },
+  "layout": {
+    "direction": "DOWN",
+    "associationDistance": 180,
+    "nodeSpacing": 60,
+    "rankSpacing": 100,
+    "groupByPackage": false
+  },
+  "nodes": {
+    "matriz::MatrizDeReferencia": {
+      "x": 226,
+      "y": 12
+    },
+    "matriz::EixoCognitivo": {
+      "x": 12,
+      "y": 263
+    },
+    "matriz::AreaDoConhecimento": {
+      "x": 255,
+      "y": 570
+    },
+    "matriz::MatrizDeArea": {
+      "x": 261,
+      "y": 297
+    },
+    "matriz::CompetenciaDeArea": {
+      "x": 255,
+      "y": 1138
+    },
+    "matriz::Habilidade": {
+      "x": 278,
+      "y": 1449
+    },
+    "exame::EdicaoDoEnem": {
+      "x": 646,
+      "y": 12
+    },
+    "exame::Prova": {
+      "x": 650,
+      "y": 324
+    },
+    "exame::ProvaRegular": {
+      "x": 1058,
+      "y": 570
+    },
+    "exame::ProvaDeReaplicacao": {
+      "x": 512,
+      "y": 570
+    },
+    "exame::Caderno": {
+      "x": 765,
+      "y": 570
+    },
+    "exame::CadernoAdaptado": {
+      "x": 514,
+      "y": 838
+    },
+    "exame::Questao": {
+      "x": 853,
+      "y": 838
+    },
+    "exame::Item": {
+      "x": 800,
+      "y": 1104
+    },
+    "exame::Alternativa": {
+      "x": 882,
+      "y": 1342
+    },
+    "exame::Cor": {
+      "x": 912,
+      "y": 232
+    },
+    "exame::LinguaEstrangeira": {
+      "x": 552,
+      "y": 1162
+    },
+    "exame::RecursoDeAcessibilidade": {
+      "x": 532,
+      "y": 992
+    }
+  },
+  "edges": {}
+}

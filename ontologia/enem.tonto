@@ -1,0 +1,208 @@
+/// O que o ENEM avalia, segundo a Matriz de Referência do INEP, e como as questões
+/// dos cadernos de uma prova se ligam às habilidades dessa matriz.
+/// @label ENEM: Matriz de Referência e itens das provas
+/// @namespace https://example.org/enem#
+/// @version 1.0.0
+/// @creator Lorenzo Fiorot
+/// @creator Paula Monteverde
+ontology enem
+
+/// A Matriz de Referência do ENEM: os eixos cognitivos, comuns a todas as áreas, e a
+/// matriz de cada área do conhecimento, com as suas competências e habilidades.
+package matriz
+
+/// Documento do INEP que define o que o ENEM avalia. É formado pelos eixos cognitivos
+/// e pelas matrizes das quatro áreas do conhecimento.
+kind MatrizDeReferencia {
+    /// Nome do documento, como "Matriz de Referência Enem".
+    nome: const string
+}
+
+/// Eixo cognitivo da Matriz de Referência, comum a todas as áreas do conhecimento, como
+/// "III. Enfrentar situações-problema (SP)". A matriz não liga os eixos a competências,
+/// habilidades ou itens.
+kind EixoCognitivo {
+    /// Numeral romano do eixo, de I a V.
+    numeral: const string
+    /// Sigla do eixo, como SP.
+    sigla: const string
+    /// Nome do eixo, como "Enfrentar situações-problema".
+    nome: const string
+    /// Texto do eixo na matriz.
+    descricao: const string
+}
+
+/// Área do conhecimento em que o ENEM se organiza, como Matemática e suas Tecnologias.
+kind AreaDoConhecimento {
+    /// Sigla da área: CH, CN, LC ou MT.
+    sigla: const string
+    /// Nome da área, como "Matemática e suas Tecnologias".
+    nome: const string
+}
+
+/// Parte da Matriz de Referência dedicada a uma área do conhecimento, com as
+/// competências de área e as habilidades que o ENEM avalia nessa área.
+kind MatrizDeArea {
+    /// Nome da matriz, como "Matriz de Referência de Matemática e suas Tecnologias".
+    nome: const string
+}
+
+/// Competência de uma matriz de área, numerada dentro da área ("Competência de área 1").
+/// Cada competência reúne de 3 a 5 habilidades.
+kind CompetenciaDeArea {
+    /// Número da competência dentro da área.
+    numero: const number
+    /// Texto da competência na matriz.
+    descricao: const string
+}
+
+/// Habilidade de uma matriz de área, numerada de H1 a H30 dentro da área, em sequência
+/// contínua pelas competências. A habilidade é identificada pela área e pelo número:
+/// MT e 12 é a H12 da matriz de Matemática.
+kind Habilidade {
+    /// Número da habilidade dentro da área, de 1 a 30.
+    numero: const number
+    /// Texto da habilidade na matriz.
+    descricao: const string
+}
+
+/// Os eixos cognitivos definidos pela Matriz de Referência.
+@componenthood relation MatrizDeReferencia (const) [1] <>-- temEixoCognitivo -- [2..*] (const) EixoCognitivo
+
+/// As matrizes das áreas do conhecimento que compõem a Matriz de Referência.
+@componenthood relation MatrizDeReferencia (const) [1] <>-- temMatrizDeArea -- [2..*] (const) MatrizDeArea
+
+/// As competências de área de uma matriz de área.
+@componenthood relation MatrizDeArea (const) [1] <>-- temCompetencia -- [2..*] (const) CompetenciaDeArea
+
+/// As habilidades de uma competência de área.
+@componenthood relation CompetenciaDeArea (const) [1] <>-- temHabilidade -- [2..*] (const) Habilidade
+
+/// A área do conhecimento de que trata a matriz de área.
+relation MatrizDeArea [1..*] -- refereSeA -- [1] (const) AreaDoConhecimento
+
+/// As edições do ENEM, as suas provas, os cadernos de cada prova, as questões dos
+/// cadernos e os itens que elas apresentam.
+package exame
+use matriz
+
+/// Edição anual do ENEM aplicada pelo INEP, como a de 2018.
+kind EdicaoDoEnem {
+    /// Ano da edição.
+    ano: const number
+}
+
+/// Prova objetiva de uma área do conhecimento numa aplicação de uma edição. Os cadernos
+/// de uma prova trazem os mesmos itens, salvo os adaptados, que podem trazer menos. A
+/// aplicação regular e a reaplicação têm itens diferentes, então cada uma tem a sua prova.
+kind Prova
+
+/// Prova da aplicação regular da edição.
+subkind ProvaRegular
+
+/// Prova da reaplicação da edição, com itens diferentes dos da aplicação regular.
+subkind ProvaDeReaplicacao
+
+/// Toda prova é de uma só aplicação: a regular ou a reaplicação.
+disjoint complete genset aplicacao where ProvaRegular, ProvaDeReaplicacao specializes Prova
+
+/// Caderno de uma prova, que o INEP chama de tipo de prova, identificado por um código e
+/// uma cor. Os cadernos de uma prova trazem os mesmos itens em ordens diferentes.
+kind Caderno {
+    /// Código do caderno nos microdados do INEP (CO_PROVA), como 459.
+    codigo: const number
+    /// Cor do caderno.
+    cor: const Cor
+}
+
+/// Caderno adaptado da aplicação regular: o do ledor e a videoprova em Libras. Pode
+/// trazer menos itens que os cadernos comuns da mesma prova.
+subkind CadernoAdaptado specializes Caderno {
+    /// Recurso de acessibilidade para o qual o caderno foi adaptado.
+    recurso: const RecursoDeAcessibilidade
+}
+
+/// Questão de um caderno: a posição em que o caderno apresenta um item. Nas posições 1 a
+/// 5 de Linguagens, o caderno traz duas questões na mesma posição, uma de inglês e uma de
+/// espanhol, e o participante responde só a da língua que escolheu.
+kind Questao {
+    /// Posição da questão no caderno (CO_POSICAO), de 1 a 180 na numeração da edição.
+    posicao: const number
+    /// Se o item aparece adaptado nesta questão (IN_ITEM_ADAPTADO).
+    itemAdaptado: const boolean
+}
+
+/// Item do ENEM, identificado por um código. O gabarito, a habilidade avaliada, a língua
+/// e os parâmetros da TRI são do item: são os mesmos em todos os cadernos em que ele
+/// aparece. Os itens anulados ficam fora do escopo.
+kind Item {
+    /// Código do item nos microdados do INEP (CO_ITEM).
+    codigo: const number
+    /// Alternativa correta.
+    gabarito: const Alternativa
+    /// Língua estrangeira do item, só nos itens de inglês e de espanhol de Linguagens.
+    linguaEstrangeira: const LinguaEstrangeira [0..1]
+    /// Parâmetro a da TRI, a discriminação: o quanto o item separa quem domina a
+    /// habilidade de quem não a domina. Ausente nos itens abandonados.
+    parametroA: const number [0..1]
+    /// Parâmetro b da TRI, a dificuldade: quanto maior, mais difícil é o item. Ausente
+    /// nos itens abandonados.
+    parametroB: const number [0..1]
+    /// Parâmetro c da TRI, o acerto ao acaso: a probabilidade de acertar o item sem
+    /// dominar a habilidade. Ausente nos itens abandonados.
+    parametroC: const number [0..1]
+}
+
+/// As provas objetivas da edição.
+@componenthood relation EdicaoDoEnem (const) [1] <>-- temProva -- [2..*] (const) Prova
+
+/// A área do conhecimento que a prova avalia.
+relation Prova [*] -- pertenceA -- [1] (const) AreaDoConhecimento
+
+/// Os cadernos da prova.
+relation Prova (const) [1] -- temCaderno -- [1..*] (const) Caderno
+
+/// As questões do caderno, uma em cada posição, salvo nas posições de língua
+/// estrangeira de Linguagens, que têm duas.
+@componenthood relation Caderno (const) [1] <>-- temQuestao -- [2..*] (const) Questao
+
+/// O item que a questão apresenta. O mesmo item aparece em vários cadernos, em posições
+/// diferentes.
+relation Questao [1..*] -- apresenta -- [1] (const) Item
+
+/// A habilidade da matriz que o item avalia. É sempre uma habilidade da matriz da mesma
+/// área da prova em que o item aparece: nos microdados, ela vem como a área do item e um
+/// número de 1 a 30.
+relation Item [*] -- avalia -- [1] (const) Habilidade
+
+/// Alternativas de resposta de um item.
+enum Alternativa {
+    A,
+    B,
+    C,
+    D,
+    E
+}
+
+/// Cores dos cadernos.
+enum Cor {
+    Amarela,
+    Azul,
+    Branca,
+    Cinza,
+    Laranja,
+    Rosa,
+    Verde
+}
+
+/// Línguas estrangeiras da prova de Linguagens.
+enum LinguaEstrangeira {
+    Ingles,
+    Espanhol
+}
+
+/// Recursos de acessibilidade dos cadernos adaptados.
+enum RecursoDeAcessibilidade {
+    Ledor,
+    VideoprovaEmLibras
+}
