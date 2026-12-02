@@ -17,7 +17,7 @@ Cada etapa é marcada com `[x]` assim que termina.
 - **Só dados reais:** nenhuma ligação inventada e nenhum dado criado. A proposta foi escrita antes de conhecer os
   dados e muda onde for preciso. Uma questão de competência pode ter resposta vazia, se ela estiver certa.
 - **Neo4j:** o banco local, o mesmo de outro projeto. Todo nó deste trabalho leva também o rótulo **`Enem`**,
-  para ser removido com um comando.
+  para ser removido com um comando, e o rótulo de cada classe começa por `Enem` (`EnemItem`, `EnemHabilidade`…).
 - **Relatório:** em LaTeX, no modelo CEUR (`sample-1col.tex`), compilado no Overleaf.
 
 ## Regras
@@ -29,7 +29,7 @@ Cada etapa é marcada com `[x]` assim que termina.
   - os originais em `dados/` não são alterados; os arquivos convertidos são cópias.
 - **Neo4j:**
   - rótulos e tipos de relação que ainda não existam no banco (conferido antes de gravar);
-  - todo nó com `:Enem`; restrições com nome `enem_*`;
+  - todo nó com `:Enem`, e todo rótulo de classe com o prefixo `Enem`; restrições com nome `enem_*`;
   - nenhum comando toca em nó sem `:Enem`;
   - as credenciais são lidas do `.env.local` e nunca exibidas.
 - **Ferramentas:** a Tonto (as extensões do VS Code e o CLI) e o que já existe na máquina (Python, Neo4j,
@@ -51,8 +51,9 @@ Cada etapa é marcada com `[x]` assim que termina.
   - em "Matemática e suas Tecnologias", 7 competências de área e as habilidades H1 a H30.
 - **`dados/Dicionário_Microdados_Enem_2018`:** o significado de cada coluna (parâmetros a, b e c da TRI;
   `CO_PROVA` → cor) e "MT = Matemática".
-- **Colunas que não entram:** `TP_LINGUA` (só Linguagens), `IN_ITEM_ADAPTADO` (0 em todo o caderno) e
-  `TX_MOTIVO_ABAN` (os anulados saem pelo filtro `IN_ITEM_ABAN = 0`).
+- **Colunas com valor fixo ou vazio no caderno 459:** `IN_ITEM_ADAPTADO` é 0 nas 44 questões (vira
+  `itemAdaptado` falso) e `TP_LINGUA` é vazia (o item fica sem `linguaEstrangeira`, que só existe em Linguagens).
+- **Coluna que não entra:** `TX_MOTIVO_ABAN`; os anulados saem pelo filtro `IN_ITEM_ABAN = 0`.
 
 ## Pastas
 
@@ -62,7 +63,7 @@ requisitos.md             especificação de requisitos (E1)
 proposta.md, especificacao.md, dados/   originais, intocados
 dados/importacao/         CSVs prontos para o LOAD CSV (gerados pelos scripts)
 scripts/                  Python sem bibliotecas extras: extrair a matriz, converter os itens, conferir as QCs
-ontologia/enem.tonto      o modelo; enem.ttl (exportação gUFO); diagramas/ (SVG e PNG)
+ontologia/enem.tonto      o modelo; enem.ttl (exportação gUFO); diagramas/ (PNG, um por pacote)
 cypher/                   00_verificacao, 01_restricoes, 02_matriz, 03_itens, 04_consultas, 99_remover
 relatorio/                relatorio.tex, referencias.bib, figuras/
 ```
@@ -99,91 +100,141 @@ não funcionais, fontes e mudanças em relação à proposta.
 
 ### E2 — Captura e formalização: o modelo em OntoUML (`ontologia/enem.tonto`)
 
-**O modelo** (uma ontologia, `enem`, com dois pacotes; todas as classes são `kind`):
+**O modelo:** uma ontologia, `enem`, com dois pacotes. O cabeçalho traz `@namespace https://example.org/enem#` e
+`@version 1.0.0`.
 
-| Pacote | Classe | Atributos (fonte) |
-|---|---|---|
-| `matriz` | `MatrizDeReferencia` | nome (PDF) |
-| `matriz` | `EixoCognitivo` | numeral, sigla, nome, descrição (PDF) |
-| `matriz` | `MatrizDeArea` | nome (PDF) |
-| `matriz` | `AreaDoConhecimento` | sigla (INEP), nome (PDF) |
-| `matriz` | `CompetenciaDeArea` | número, descrição (PDF) |
-| `matriz` | `Habilidade` | número, descrição (PDF) |
-| `exame` | `EdicaoDoEnem` | ano (arquivo e dicionário de 2018) |
-| `exame` | `Prova` | reaplicação (dicionário: os cadernos da reaplicação vêm marcados "(Reaplicação)") |
-| `exame` | `Caderno` | código, cor (INEP) |
-| `exame` | `Questao` | número = posição no caderno (`CO_POSICAO`) |
-| `exame` | `Item` | código, gabarito, parâmetros a, b e c da TRI (INEP) |
+| Pacote | Classe | Estereótipo | Atributos (fonte) |
+|---|---|---|---|
+| `matriz` | `MatrizDeReferencia` | kind | nome (PDF) |
+| `matriz` | `EixoCognitivo` | kind | numeral, sigla, nome, descrição (PDF) |
+| `matriz` | `AreaDoConhecimento` | kind | sigla (INEP), nome (PDF) |
+| `matriz` | `MatrizDeArea` | kind | nome (PDF) |
+| `matriz` | `CompetenciaDeArea` | kind | número, descrição (PDF) |
+| `matriz` | `Habilidade` | kind | número, descrição (PDF) |
+| `exame` | `EdicaoDoEnem` | kind | ano (arquivo e dicionário de 2018) |
+| `exame` | `Prova` | kind | — |
+| `exame` | `ProvaRegular` | subkind de `Prova` | — (dicionário: caderno sem a marca "(Reaplicação)") |
+| `exame` | `ProvaDeReaplicacao` | subkind de `Prova` | — (dicionário: caderno marcado "(Reaplicação)") |
+| `exame` | `Caderno` | kind | código (`CO_PROVA`), cor (`TX_COR`) |
+| `exame` | `CadernoAdaptado` | subkind de `Caderno` | recurso de acessibilidade (dicionário: "Adaptada Ledor", "Videoprova - Libras") |
+| `exame` | `Questao` | kind | posição (`CO_POSICAO`), item adaptado (`IN_ITEM_ADAPTADO`) |
+| `exame` | `Item` | kind | código (`CO_ITEM`), gabarito (`TX_GABARITO`), língua estrangeira (`TP_LINGUA`, `[0..1]`), parâmetros a, b e c da TRI (`NU_PARAM_A`, `_B`, `_C`, cada um `[0..1]`) |
 
-Mais dois `enum` no pacote `exame`: `Cor` (as 7 cores do arquivo) e `Alternativa` (A a E).
+Todos os atributos são `const`. O pacote `exame` tem ainda quatro `enum`:
+- `Alternativa`: A a E;
+- `Cor`: as 7 cores do arquivo;
+- `LinguaEstrangeira`: Ingles e Espanhol;
+- `RecursoDeAcessibilidade`: Ledor e VideoprovaEmLibras.
 
-**Relações** (nomes em `lowerCamelCase`, lidos da origem para o destino):
-- **Partes (`@componenthood`, o losango no todo, com partes `const` e `[2..*]`):**
+**Generalização:** `ProvaRegular` e `ProvaDeReaplicacao` formam o genset `aplicacao`, `disjoint complete`. Toda
+prova é de uma só aplicação.
+
+**Relações** (nomes em `lowerCamelCase`, lidos da origem para o destino). Em todas, a ponta de destino é `const`;
+nas partes e em `temCaderno`, a de origem também.
+- **Partes (`@componenthood`, o losango no todo, com partes `[2..*]`):**
   - `MatrizDeReferencia` `temEixoCognitivo` `EixoCognitivo` e `temMatrizDeArea` `MatrizDeArea`;
   - `MatrizDeArea` `temCompetencia` `CompetenciaDeArea`;
   - `CompetenciaDeArea` `temHabilidade` `Habilidade`;
   - `EdicaoDoEnem` `temProva` `Prova`;
   - `Caderno` `temQuestao` `Questao`.
 - **Associações:**
-  - `MatrizDeArea` `refereSeA` `AreaDoConhecimento`;
-  - `Prova` `pertenceA` `AreaDoConhecimento`;
-  - `Prova` `temCaderno` `Caderno`;
-  - `Questao` `apresenta` `Item`;
-  - `Item` `avalia` `Habilidade`.
+  - `MatrizDeArea [1..*]` `refereSeA` `[1] AreaDoConhecimento`;
+  - `Prova [*]` `pertenceA` `[1] AreaDoConhecimento`;
+  - `Prova [1]` `temCaderno` `[1..*] Caderno`;
+  - `Questao [1..*]` `apresenta` `[1] Item`;
+  - `Item [*]` `avalia` `[1] Habilidade`.
 
 **Decisões tomadas pelos dados:**
 - **Questão ≠ Item.** Os quatro cadernos regulares de Matemática têm os mesmos 45 itens, em ordens diferentes.
-  Em todo o arquivo, gabarito, habilidade, área e parâmetros da TRI de um item nunca mudam de um caderno para
-  outro: são do item. A posição é da questão.
-- **A reaplicação é outra prova.** O caderno Azul da reaplicação (501) não tem nenhum item em comum com o 459,
-  então a prova se identifica pela edição, pela área e pela marca de reaplicação.
+  Em todo o arquivo, gabarito, habilidade, área, língua e parâmetros da TRI de um item nunca mudam de um caderno
+  para outro: são do item. A posição e a marca de item adaptado são da questão: o `IN_ITEM_ADAPTADO` vale 1 só
+  nos cadernos Verde (Videoprova - Libras) e 0 nos demais.
+- **A reaplicação é outra prova.** O caderno Azul da reaplicação (501) não tem nenhum item em comum com o 459.
+  A aplicação é um subkind da prova (`ProvaRegular` ou `ProvaDeReaplicacao`), e não um atributo.
+- **Cadernos adaptados.** O do ledor (Laranja, 466) e a videoprova em Libras (Verde, 470) são `CadernoAdaptado`
+  da prova regular. Em Matemática, cada um tem 45 questões: 44 itens dos cadernos regulares e um item próprio
+  (466: o 55202 no lugar do 111609; 470: o 86801 no lugar do 111718). Ficam fora do recorte, mas o modelo os
+  aceita (RNF4).
+- **Língua estrangeira.** O `TP_LINGUA` só existe em Linguagens e nunca muda dentro de um item: é do item, com
+  `[0..1]`. Nas posições 1 a 5 de Linguagens, o caderno tem duas questões na mesma posição, uma de inglês e uma de
+  espanhol.
+- **Parâmetros da TRI com `[0..1]`.** Os itens abandonados por "Não permitiu a convergência do algoritmo de
+  estimação da TRI" (8 linhas, nos cadernos da reaplicação de Ciências da Natureza) têm gabarito, mas não têm
+  parâmetros. Os anulados (gabarito "X") ficam fora do escopo; por isso `Alternativa` vai só de A a E.
 - **Partes com `[2..*]`.** É o princípio de suplementação: um todo tem mais de uma parte. Nos dados:
   - a matriz tem 5 eixos e 4 matrizes de área;
   - cada matriz de área tem de 6 a 9 competências, e cada competência de 3 a 5 habilidades;
-  - cada caderno tem 45 questões, e a edição tem as provas das 4 áreas.
+  - cada caderno tem 45 questões (50 em Linguagens), e a edição tem as provas das 4 áreas.
 
-  O A-box traz só uma parte da matriz (a de Matemática) e da edição (a prova de Matemática); as demais ficam
-  fora do escopo.
+  O A-box traz só uma parte da matriz (a de Matemática) e da edição (a prova regular de Matemática); as demais
+  ficam fora do escopo.
 - **A edição é o exame**, isto é, o conjunto das provas daquele ano, e não o evento da aplicação: os dados não
   trazem datas nem participantes.
 - **Pacotes `matriz` e `exame`:** os dois subdomínios, que se ligam por `pertenceA` e `avalia`. Também deixam os
   diagramas legíveis.
+- **Os subkinds e as QCs.** `ProvaRegular` e `ProvaDeReaplicacao` distinguem as duas provas de uma área na mesma
+  edição, o que as QC3 a QC5 precisam para identificar "uma prova". `CadernoAdaptado` vem dos dados e do RNF4 e
+  não tem instância no recorte.
 - **O que não entra:** nenhuma ligação entre eixo e habilidade, e nenhuma ligação direta entre a edição e a
   matriz. As duas não estão nos dados; a ligação real é a do item com a habilidade.
 
 **Tarefas:**
-- [x] **E2.1** *(02/12)* `enem.tonto`, com documentação `///` em cada classe, relação e atributo que não se
-  explica pelo nome. Os parâmetros da TRI têm o texto do dicionário do INEP.
+- [x] **E2.1** *(02/12)* `enem.tonto`, com documentação `///` em cada classe, relação e atributo.
 - [x] **E2.2** *(02/12)* `tonto check`: 0 erros, 0 avisos, 0 informações, 0 dicas.
-- [x] **E2.3** *(02/12)* Exportação gUFO, `enem.ttl`: 11 classes `gufo:Kind`, 13 propriedades de objeto (as 11
-  relações e os atributos `cor` e `gabarito`, que apontam para os `enum`) e 20 propriedades de dados.
-  - **Avisos:** as 14 mensagens informativas dizem que a OWL não expressa o limite superior "1" ao longo da vida
-    do indivíduo. Há também um aviso: sem `@namespace`, o endereço é o provisório `https://example.org/enem#`.
-- [x] **E2.4** *(02/12)* Diagramas, pelo CLI do visualizador (`tonto-view`, de `@nemo-ufes/tonto-visualizer-cli`
-  0.3.5), de cima para baixo e com linhas ortogonais:
-  - `diagramas/matriz.svg|png` e `diagramas/exame.svg|png`; o PNG está em escala 2× para o relatório;
-  - o diagrama do modelo inteiro ficou de fora, porque o arranjo automático liga `temHabilidade` à caixa
-    errada.
-- [ ] **E2.5** Revisão do modelo pela dupla antes da E3.
+- [x] **E2.3** *(02/12)* Exportação gUFO, `enem.ttl`: 11 classes `gufo:Kind`, 3 `gufo:SubKind`, 4 `enum`
+  (`gufo:AbstractIndividualType`), 15 propriedades de objeto (as 11 relações e os atributos `cor`, `recurso`,
+  `gabarito` e `linguaEstrangeira`, que apontam para os `enum`) e 20 propriedades de dados.
+  - **Mensagens:** uma só, informativa: a documentação do genset `aplicacao` não tem recurso RDF para anotar.
+    O endereço é o do `@namespace`.
+- [x] **E2.4** *(02/12)* Diagramas, um por pacote, em PNG: `diagramas/matriz.png` e `diagramas/exame.png`.
+- [x] **E2.5** *(02/12)* Revisão do modelo pela dupla antes da E3. Pontos anotados na revisão:
+  - a documentação de `Prova` e de `CadernoAdaptado` diz que os cadernos adaptados "podem trazer menos" itens,
+    mas, em Matemática, eles têm 45, com um item trocado; e a de `Caderno` diz que os cadernos de uma prova
+    trazem os mesmos itens;
+  - as classes não têm `@label`, então os `rdfs:label` do `enem.ttl` saem como "EdicaoDoEnem", e não como
+    "Edição do Enem" (RNF6).
 
 ### E3 — Projeto: do modelo ao Neo4j
 - **Mapeamento:**
-  - classe → rótulo, mais `:Enem`;
+  - classe → rótulo `Enem` + o nome da classe, mais `:Enem` (ex.: `:EnemItem:Enem`). Com o prefixo, nenhum
+    rótulo começa por um prefixo que o outro projeto usa: a classe `Habilidade` vira `EnemHabilidade`, e não
+    esbarra em `HabilidadeMat` e `HabilidadeCien`;
+  - subkind → mais um rótulo no mesmo nó, com a mesma regra: a prova do recorte é
+    `:EnemProva:EnemProvaRegular:Enem`, e um caderno adaptado seria `:EnemCaderno:EnemCadernoAdaptado:Enem`;
   - relação → tipo de relação, com o nome do modelo em maiúsculas e no mesmo sentido (partes do todo para a
     parte): `TEM_EIXO_COGNITIVO`, `TEM_MATRIZ_DE_AREA`, `TEM_COMPETENCIA`, `TEM_HABILIDADE`, `REFERE_SE_A`,
     `TEM_PROVA`, `PERTENCE_A`, `TEM_CADERNO`, `TEM_QUESTAO`, `APRESENTA` e `AVALIA`;
-  - atributo → propriedade, com o mesmo nome (`parametroB`…).
+  - atributo → propriedade, com o mesmo nome (`posicao`, `itemAdaptado`, `parametroB`…); o valor de um `enum`
+    vira texto (`"Azul"`, `"B"`); um atributo `[0..1]` sem valor não é gravado.
 - **Chaves naturais, só com valores reais:**
-  - Item.codigo, Caderno.codigo, EdicaoDoEnem.ano, EixoCognitivo.sigla, AreaDoConhecimento.sigla;
-  - (area, numero) em Competência e Habilidade; (caderno, numero) em Questão; (ano, area, reaplicacao) em Prova.
-- **Restrições:** de unicidade, `enem_*`. Se a versão Community não aceitar a composta, uma chave de texto
-  formada pelos mesmos valores (ex.: `MT-12`), documentada como identificador técnico.
+  - `EnemMatrizDeReferencia.nome`, `EnemMatrizDeArea.nome`, `EnemEixoCognitivo.sigla`,
+    `EnemAreaDoConhecimento.sigla`, `EnemEdicaoDoEnem.ano`, `EnemCaderno.codigo`, `EnemItem.codigo`;
+  - (area, numero) em `EnemCompetenciaDeArea` e `EnemHabilidade`;
+  - (caderno, item) em `EnemQuestao`: em Linguagens, as posições 1 a 5 têm duas questões cada, então
+    (caderno, posição) se repete (50 vezes no arquivo), e (caderno, item) nunca;
+  - chave de texto em `EnemProva`, formada por ano, área e aplicação (ex.: `2018-MT-regular`), porque a aplicação
+    é um rótulo, e não uma propriedade.
+- **Propriedades técnicas** (fora do modelo, só para as chaves, com valores copiados dos dados): `area` (a sigla
+  da área) na competência e na habilidade; `caderno` e `item` (os códigos do INEP) na questão; `chave` na prova.
+- **Restrições:** de unicidade, `enem_*`, uma por classe com chave. O Neo4j 2026.09.0 Community aceita as
+  compostas (conferido com `EXPLAIN`).
+- **Execução:** o `cypher-shell` usa o endereço Bolt, `bolt://127.0.0.1:7687` (o `NEO4J_URL` do `.env.local` é o
+  endereço HTTP). O usuário, a senha e o banco vêm do `.env.local`; o modo de uso está no cabeçalho de cada
+  script. O Cypher padrão do banco é o 25.
 
 **Tarefas:**
-- [ ] **E3.1** `cypher/00_verificacao.cypher`, só leitura: os rótulos, os tipos de relação e as restrições que já
-  existem, e a contagem de nós e relações **sem** `:Enem`, guardada para comparar depois. Nome repetido muda
-  antes de qualquer gravação.
-- [ ] **E3.2** `cypher/01_restricoes.cypher` (`CREATE CONSTRAINT enem_… IF NOT EXISTS`).
+- [x] **E3.1** *(02/12)* `cypher/00_verificacao.cypher`, só leitura: os rótulos, os tipos de relação, as
+  restrições e os índices que já existem; os rótulos e os tipos planejados em conflito; e a contagem de nós e
+  relações com e sem `:Enem`. Resultado antes de qualquer gravação:
+  - **No banco:** 9 rótulos (`Ano`, `AreaConhecimento`, `ComponenteCurricular`, `HabilidadeCien`, `HabilidadeMat`,
+    `ObjetoConhecimentoCien`, `ObjetoConhecimentoMat`, `UnidadeTematicaCien`, `UnidadeTematicaMat`), 6 tipos de
+    relação (`DESENVOLVE`, `DESENVOLVE_HABILIDADE`, `TEM_AREA`, `TEM_COMPONENTE`, `TEM_OBJETO`, `TEM_UNIDADE`),
+    nenhuma restrição e 2 índices `LOOKUP`, os padrões do Neo4j;
+  - **Conflitos:** nenhum rótulo nem tipo planejado em conflito. A consulta foi testada com nomes que deviam dar
+    conflito (`HabilidadeEnem`, `AreaConhecimento`, `TEM_AREA`) e os acusou;
+  - **Contagem guardada:** **75 nós e 108 relações sem `:Enem`**; 0 nós e 0 relações com `:Enem`.
+- [x] **E3.2** *(02/12)* `cypher/01_restricoes.cypher`: 11 restrições `CREATE CONSTRAINT enem_… IF NOT EXISTS`,
+  validadas com `EXPLAIN` e ainda não aplicadas; o script roda no começo da E4.4.
 
 ### E4 — Implementação: o A-box
 - [ ] **E4.1 Matriz → CSV.** `scripts/extrair_matriz.py` lê o texto do PDF (`pdftotext`) e grava:
@@ -203,18 +254,22 @@ Mais dois `enum` no pacote `exame`: `Cor` (as 7 cores do arquivo) e `Alternativa
   A pasta de importação é do usuário `neo4j`.
 - [ ] **E4.4 Carga**, pelo `cypher-shell`, com cada script validado antes com `EXPLAIN` e tudo com `MERGE`
   (rodar de novo não duplica):
+  - `cypher/01_restricoes.cypher`: as restrições, antes de qualquer `MERGE`;
   - `cypher/02_matriz.cypher`: matriz, eixos, matriz de Matemática, área MT, competências e habilidades;
-  - `cypher/03_itens.cypher`, com os parâmetros `caderno = 459`, `ano = 2018` e `reaplicacao = false` (o
+  - `cypher/03_itens.cypher`, com os parâmetros `caderno = 459`, `ano = 2018` e `aplicacao = 'regular'` (o
     dicionário lista o 459 como "Azul", sem "(Reaplicação)"; a cor vem da coluna `TX_COR`):
     - `LOAD CSV … FIELDTERMINATOR ';'`, filtrando `CO_PROVA = $caderno` e `IN_ITEM_ABAN = '0'`;
-    - `MERGE` da edição, da prova, do caderno, das questões e dos itens;
+    - `MERGE` da edição, da prova (com o rótulo `EnemProvaRegular`), do caderno, das questões e dos itens;
+    - `itemAdaptado` vem de `IN_ITEM_ADAPTADO`, e `linguaEstrangeira` de `TP_LINGUA`, só quando a coluna tem
+      valor;
     - a habilidade é achada com `MATCH` (área + número), **nunca criada** pelo arquivo de itens.
 - [ ] **E4.5 Conferência:**
   - **Nós `:Enem`:** 136 = 1 matriz + 5 eixos + 1 matriz de área + 1 área + 7 competências + 30 habilidades +
-    1 edição + 1 prova + 1 caderno + 44 questões + 44 itens.
+    1 edição + 1 prova (regular) + 1 caderno + 44 questões + 44 itens.
   - **Relações:** 179 = 5 + 1 + 1 + 7 + 30 + 1 + 1 + 1 + 44 + 44 + 44.
   - **Idempotência:** a segunda carga dá as mesmas contagens.
-  - **Dados de fora intactos:** a contagem de nós e relações sem `:Enem` é igual à da E3.1.
+  - **Dados de fora intactos:** o `00_verificacao.cypher`, rodado de novo, dá os mesmos 75 nós e 108 relações
+    sem `:Enem` da E3.1.
 - [ ] **E4.6** `cypher/99_remover.cypher`: `MATCH (n:Enem) DETACH DELETE n` e os `DROP CONSTRAINT enem_… IF EXISTS`.
 
 ### E5 — Testes: as questões de competência
