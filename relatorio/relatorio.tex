@@ -1,0 +1,1001 @@
+%% Relatório do trabalho da disciplina Ontologias e Grafos de Conhecimento.
+%% Modelo do CEUR-WS de uma coluna (sample-1col.tex, classe ceurart).
+%% Compilação (no Overleaf, com o modelo do CEUR, que traz ceurart.cls e elsarticle-num-names.bst):
+%%   pdflatex relatorio; bibtex relatorio; pdflatex relatorio; pdflatex relatorio
+\documentclass{ceurart}
+
+\sloppy
+
+\usepackage[brazil]{babel}
+\usepackage{tabularx}
+\usepackage{listings}
+
+%% O relatório tem muitas tabelas e figuras; isto evita o erro "Too many unprocessed floats".
+\extrafloats{100}
+
+%% A classe escreve "Abstract" e "Keywords" em inglês. O bloco abaixo repete o ambiente que imprime o resumo,
+%% só com o título trocado, e redefine o título das palavras-chave. Se der erro na compilação, apague o bloco:
+%% os títulos voltam ao inglês.
+\makeatletter
+\ExplSyntaxOn
+\RenewDocumentEnvironment { Abstract } { o } {
+  \group_begin:
+  \file_if_exist:nT { \jobname.abs } {
+    \parindent \z@
+    \leftskip = .1 \textwidth
+    \skip_vertical:n { \baselineskip }
+    \noindent { \textbf{\sffamily Resumo} } \par
+    \footnotesize
+    \ignorespaces \everypar { \parindent=1.5em }
+  } { }
+} {
+  \par
+  \noindent\hbox_to_wd:nn { \z@ } { \box \g_ceur_key_box }
+  \par \group_end:
+}
+\RenewDocumentCommand \keywordtitle { } { Palavras-chave }
+\ExplSyntaxOff
+\makeatother
+
+%% Listagens: Cypher e Tonto.
+\lstdefinelanguage{Cypher}{
+  morekeywords={MATCH,OPTIONAL,WHERE,WITH,RETURN,ORDER,BY,DESC,AS,AND,OR,NOT,EXISTS,UNION,ALL,CASE,WHEN,THEN,
+    END,DISTINCT,LOAD,CSV,HEADERS,FROM,FIELDTERMINATOR,MERGE,SET,CREATE,CONSTRAINT,IF,FOR,REQUIRE,IS,UNIQUE,NULL},
+  sensitive=true,
+  morecomment=[l]{//},
+  morestring=[b]',
+}
+\lstdefinelanguage{Tonto}{
+  morekeywords={kind,subkind,relation,genset,disjoint,complete,where,specializes,const,enum,package,ontology,use},
+  sensitive=true,
+  morecomment=[l]{//},
+}
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\bfseries,
+  commentstyle=\itshape,
+  columns=fullflexible,
+  keepspaces=true,
+  breaklines=true,
+  breakatwhitespace=true,
+  frame=lines,
+  aboveskip=8pt,
+  belowskip=8pt,
+  literate={á}{{\'a}}1 {à}{{\`a}}1 {ã}{{\~a}}1 {â}{{\^a}}1 {é}{{\'e}}1 {ê}{{\^e}}1 {í}{{\'i}}1
+           {ó}{{\'o}}1 {õ}{{\~o}}1 {ô}{{\^o}}1 {ú}{{\'u}}1 {ç}{{\c{c}}}1 {Á}{{\'A}}1 {É}{{\'E}}1
+           {Ê}{{\^E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1 {Ç}{{\c{C}}}1,
+}
+\renewcommand{\lstlistingname}{Código}
+
+%% Figura capturada no Neo4j Browser: entra quando o arquivo existir; até lá, aparece um aviso no lugar.
+\newcommand{\figuraoupendente}[3]{%
+  \IfFileExists{#1}{\includegraphics[width=#2]{#1}}{%
+    \fbox{\parbox{0.8\linewidth}{\centering\small #3}}}}
+
+\begin{document}
+
+\copyrightyear{2026}
+\copyrightclause{Copyright do texto pelos autores. Uso permitido sob a licença Creative Commons Attribution 4.0
+  International (CC BY 4.0).}
+
+\conference{Relatório do trabalho da disciplina Ontologias e Grafos de Conhecimento, dezembro de 2026}
+
+\title{Ontologia da Matriz de Referência do ENEM e das questões da prova: modelo em OntoUML e grafo em Neo4j}
+
+%% E-mails: acrescente o argumento opcional, como em \author[1]{Nome}[email=nome@exemplo.com].
+\author[1]{Lorenzo Fiorot}
+\author[1]{Paula Monteverde}
+
+\begin{abstract}
+  O Exame Nacional do Ensino Médio (ENEM) avalia os participantes segundo uma Matriz de Referência, publicada pelo
+  INEP, que organiza o que se espera deles em eixos cognitivos, competências e habilidades. Os microdados do exame
+  informam, para cada item de cada caderno de prova, a habilidade avaliada, a posição, o gabarito e os parâmetros
+  da Teoria de Resposta ao Item (TRI). Este relatório apresenta uma ontologia de referência que une as duas
+  fontes: a Matriz de Referência e a aplicação do exame, das edições e provas aos cadernos, questões e itens. O
+  trabalho segue o SABiO: parte de seis questões de competência, formaliza o modelo em OntoUML na linguagem
+  Tonto, exporta-o para OWL alinhada à gUFO e o implementa como grafo de propriedades no Neo4j. O A-box é
+  carregado de dados reais do ENEM 2018 (a matriz de Matemática e um caderno da prova regular de Matemática, com
+  44 itens válidos), num total de 136 nós e 179 relações. Consultas Cypher respondem às seis questões de
+  competência, e as respostas são conferidas contra os arquivos de origem.
+\end{abstract}
+
+\begin{keywords}
+  ontologia de referência \sep
+  OntoUML \sep
+  UFO \sep
+  ENEM \sep
+  Matriz de Referência \sep
+  grafo de conhecimento \sep
+  Neo4j
+\end{keywords}
+
+\maketitle
+
+%% ------------------------------------------------------------------------------------------------------------
+\section{Introdução}
+
+O Exame Nacional do Ensino Médio (ENEM), aplicado todos os anos pelo Instituto Nacional de Estudos e Pesquisas
+Educacionais Anísio Teixeira (INEP), tem quatro provas objetivas, uma por área do conhecimento. O que cada prova
+avalia está definido na \emph{Matriz de Referência Enem}~\cite{inep2018}: cinco eixos cognitivos, comuns a todas
+as áreas, e, para cada área, uma matriz com competências de área e habilidades. Cada item da prova avalia uma
+dessas habilidades, e os microdados publicados pelo INEP dizem qual: para cada item de cada caderno, o arquivo de
+itens traz a posição, o gabarito, a habilidade e os parâmetros da Teoria de Resposta ao Item (TRI).
+
+A ligação entre o exame e a matriz, porém, não está explícita em nenhuma das duas fontes. O arquivo de itens
+identifica a habilidade só por um número de 1 a 30, que se repete em cada área, e a matriz é um documento em PDF.
+Perguntas como \enquote{quais itens da prova de Matemática avaliam a habilidade H20, e em que posição aparecem?}
+ou \enquote{qual competência foi a mais cobrada?} exigem juntar as duas fontes e conhecer a estrutura do domínio.
+
+Este trabalho constrói essa ligação com uma ontologia de referência e um grafo de conhecimento, na opção 4 da
+especificação da disciplina. A ontologia é um modelo de referência em OntoUML~\cite{guizzardi2005}, fundamentado
+na UFO~\cite{guizzardi2022ufo} e escrito na linguagem Tonto~\cite{tonto}, que também o exporta para OWL alinhada
+à gUFO~\cite{almeida2019gufo}. A implementação é um grafo de propriedades no Neo4j~\cite{neo4jcypher}, com o
+A-box carregado de dados reais do INEP. O processo segue as fases do SABiO~\cite{falbo2014sabio}: identificação
+do propósito e levantamento de requisitos, captura e formalização, projeto, implementação e testes.
+
+O relatório segue essas fases. A Seção~\ref{sec:requisitos} apresenta o propósito, o escopo, os usos e os
+usuários e as questões de competência. A Seção~\ref{sec:fontes} descreve as fontes de conhecimento e o que foi
+reusado. A Seção~\ref{sec:modelo} apresenta o modelo de referência, com a descrição de cada classe e de cada
+relação. A Seção~\ref{sec:implementacao} trata do projeto e da implementação no Neo4j, e a
+Seção~\ref{sec:testes}, dos testes: as consultas que respondem às questões de competência e os exemplos de
+instanciação. A Seção~\ref{sec:discussao} discute as mudanças em relação à proposta e as limitações, e a
+Seção~\ref{sec:conclusao} conclui.
+
+%% ------------------------------------------------------------------------------------------------------------
+\section{Propósito, escopo e requisitos}
+\label{sec:requisitos}
+
+Esta seção corresponde à primeira fase do SABiO, a identificação do propósito e o levantamento de requisitos.
+
+\subsection{Propósito, usos e usuários}
+
+O propósito da ontologia é representar o que o ENEM avalia, segundo a Matriz de Referência, e como as questões de
+uma prova se ligam a ela, de modo a responder às questões de competência da Seção~\ref{sec:qcs}. Os usos
+pretendidos são consultar a estrutura da matriz de uma área; ver quais habilidades uma prova cobra, com que itens
+e em que posição do caderno; medir como uma prova cobre a matriz; comparar a dificuldade dos itens pelo parâmetro
+b da TRI; e servir de base para recomendar questões por habilidade. A Tabela~\ref{tab:usuarios} relaciona os
+usuários pretendidos a esses usos.
+
+\begin{table}[htbp]
+  \caption{Usuários pretendidos e os seus usos.}
+  \label{tab:usuarios}
+  \small
+  \begin{tabularx}{\linewidth}{@{}lX@{}}
+    \toprule
+    Usuários & Usos \\
+    \midrule
+    Professores e cursinhos & ver o que cada prova cobra; encontrar questões de uma habilidade para montar listas e
+      simulados \\
+    Estudantes & priorizar o estudo pelas habilidades e competências mais cobradas \\
+    Pesquisadores e gestores de avaliação & analisar como as provas cobrem a matriz, edição a edição \\
+    Desenvolvedores de sistemas educacionais & recomendar questões por habilidade a partir do grafo \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Escopo e recorte}
+
+\textbf{Incluído.} Da Matriz de Referência, os cinco eixos cognitivos e a matriz de área, com as competências e
+as habilidades. Do exame, as edições, as provas, os cadernos, as questões e os itens, com o gabarito, a
+habilidade avaliada e os parâmetros a, b e c da TRI.
+
+\textbf{Fora do escopo.} Os participantes e as notas; a redação; o cálculo da nota pela TRI (os parâmetros entram
+só como atributos do item); os enunciados das questões; qualquer alinhamento com a BNCC; o anexo da matriz com
+os objetos de conhecimento; e qualquer ligação que as fontes não trazem, como a de um eixo cognitivo com uma
+habilidade ou com um item.
+
+\textbf{Recorte do A-box.} O grafo é carregado com a edição de 2018, a área de Matemática e suas Tecnologias e um
+único caderno, o 459 (Azul), da aplicação regular. Um caderno basta porque os quatro cadernos regulares de
+Matemática trazem os mesmos 45 itens, em ordens diferentes. O item anulado do caderno (o 30294, na posição 163,
+com gabarito \enquote{X} e sem parâmetros da TRI) fica fora, e restam 44 itens válidos. O modelo e a carga
+aceitam outras áreas, outros cadernos e outras edições sem mudança; o A-box traz só o recorte.
+
+\subsection{Questões de competência}
+\label{sec:qcs}
+
+As seis questões de competência (QCs) da Tabela~\ref{tab:qcs} são os requisitos funcionais da ontologia. A
+QC6 entrou para justificar o eixo cognitivo, que está no escopo e não aparecia em nenhuma outra pergunta. A
+Tabela~\ref{tab:conceitos} mostra os conceitos que cada QC percorre no grafo: todo conceito do modelo é usado por
+pelo menos uma QC. Uma QC pode ter resposta vazia, se ela for a certa: no caderno 459, a segunda parte da QC4
+(o que ficou sem item) é vazia, porque as 30 habilidades de Matemática têm item.
+
+\begin{table}[htbp]
+  \caption{Questões de competência.}
+  \label{tab:qcs}
+  \small
+  \begin{tabularx}{\linewidth}{@{}lX@{}}
+    \toprule
+    QC & Pergunta \\
+    \midrule
+    QC1 & Quais competências e habilidades compõem a matriz de uma área do conhecimento? \\
+    QC2 & A que competência e a que área pertence uma habilidade, e que outras habilidades estão na mesma
+      competência? \\
+    QC3 & Quais itens de uma prova avaliam uma habilidade, em que posição aparecem no caderno e qual é o gabarito
+      de cada um? \\
+    QC4 & Quais habilidades e competências foram mais cobradas em uma prova, e quais ficaram sem nenhum item? \\
+    QC5 & Qual é o item mais difícil de cada competência, segundo o parâmetro de dificuldade da TRI? \\
+    QC6 & Quais são os eixos cognitivos da Matriz de Referência, comuns a todas as áreas do conhecimento? \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+  \caption{Conceitos que cada questão de competência percorre no grafo.}
+  \label{tab:conceitos}
+  \small
+  \begin{tabular}{@{}lcccccc@{}}
+    \toprule
+    Conceito & QC1 & QC2 & QC3 & QC4 & QC5 & QC6 \\
+    \midrule
+    Matriz de Referência &   &   &   &   &   & x \\
+    Eixo cognitivo       &   &   &   &   &   & x \\
+    Matriz de área       & x & x & x & x & x &   \\
+    Área do conhecimento & x & x & x & x & x &   \\
+    Competência de área  & x & x & x & x & x &   \\
+    Habilidade           & x & x & x & x & x &   \\
+    Edição do ENEM       &   &   & x & x &   &   \\
+    Prova (regular)      &   &   & x & x &   &   \\
+    Caderno              &   &   & x & x &   &   \\
+    Questão              &   &   & x & x & x &   \\
+    Item                 &   &   & x & x & x &   \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Requisitos não funcionais}
+
+\begin{itemize}
+  \item \textbf{Modelo:} modelo de referência em OntoUML, escrito na Tonto, sem erros na verificação da
+    ferramenta e com a documentação de cada classe e de cada relação.
+  \item \textbf{Implementação:} grafo de propriedades no Neo4j, com restrições de unicidade e carga por
+    \texttt{LOAD CSV} com \texttt{MERGE}, que pode rodar de novo sem duplicar nada.
+  \item \textbf{Dados reais:} todo nó, relação e propriedade do A-box vem do arquivo de itens do INEP, do
+    dicionário dos microdados ou do texto da matriz; nenhuma ligação é criada sem estar nas fontes.
+  \item \textbf{Extensibilidade:} outra área, outro caderno ou outra edição entram pela mesma carga, trocando só
+    os arquivos e os valores do recorte nos scripts, sem mudar o modelo.
+  \item \textbf{Coexistência:} o banco é compartilhado com outro projeto; os nós deste trabalho levam o rótulo
+    \texttt{Enem}, nenhum nome coincide com os que já existem, e a remoção é um único comando.
+  \item \textbf{Termos:} em português, os mesmos dos documentos do INEP.
+\end{itemize}
+
+%% ------------------------------------------------------------------------------------------------------------
+\section{Fontes de conhecimento e reuso}
+\label{sec:fontes}
+
+As fontes são três arquivos do pacote dos microdados do ENEM 2018, publicado pelo INEP como dado
+aberto~\cite{inep2018}.
+
+\textbf{Matriz de Referência Enem.} Documento em PDF, de 24 páginas, que define os cinco eixos cognitivos,
+\enquote{comuns a todas as áreas de conhecimento}, e as quatro matrizes de área: Linguagens, Códigos e suas
+Tecnologias (9 competências); Matemática e suas Tecnologias (7); Ciências da Natureza e suas Tecnologias (8); e
+Ciências Humanas e suas Tecnologias (6). Cada matriz tem 30 habilidades, numeradas de H1 a H30 em sequência
+contínua pelas competências, e cada competência tem de 3 a 5 habilidades. A matriz não liga os eixos a
+competências, habilidades ou itens. Um anexo lista os objetos de conhecimento, fora do escopo.
+
+\textbf{Arquivo de itens das provas.} O \texttt{ITENS\_PROVA\_2018.csv} tem uma linha para cada item em cada
+posição de cada caderno: 1.850 linhas, 40 cadernos e 383 itens distintos. Cada área tem 10 cadernos (o INEP os
+chama de \enquote{tipos de prova}): 4 da aplicação regular, 2 adaptados (para o ledor e em Libras) e 4 da
+reaplicação. A Tabela~\ref{tab:colunas} mostra as colunas e o que cada uma vira no modelo.
+
+\textbf{Dicionário dos microdados.} Dá o significado de cada coluna do arquivo de itens, as siglas das áreas
+(\texttt{SG\_AREA}: CH, CN, LC e MT) e os códigos dos cadernos com as suas cores. Em Matemática: 459 Azul, 460
+Amarela, 461 Rosa e 462 Cinza (aplicação regular); 466 \enquote{Laranja -- Adaptada Ledor} e 470 \enquote{Verde --
+Videoprova -- Libras} (adaptados); e 499 a 502 (reaplicação, marcados \enquote{(Reaplicação)}).
+
+\begin{table}[htbp]
+  \caption{Colunas do arquivo de itens, com o significado dado pelo dicionário e o que cada uma vira no modelo.}
+  \label{tab:colunas}
+  \small
+  \begin{tabularx}{\linewidth}{@{}lXl@{}}
+    \toprule
+    Coluna & Significado & No modelo \\
+    \midrule
+    \texttt{CO\_PROVA} & código do caderno (\enquote{tipo de prova}) & \texttt{Caderno.codigo} \\
+    \texttt{TX\_COR} & cor do caderno & \texttt{Caderno.cor} \\
+    \texttt{CO\_POSICAO} & posição do item na prova & \texttt{Questao.posicao} \\
+    \texttt{IN\_ITEM\_ADAPTADO} & item da prova adaptada (0 ou 1) & \texttt{Questao.itemAdaptado} \\
+    \texttt{CO\_ITEM} & código do item & \texttt{Item.codigo} \\
+    \texttt{TX\_GABARITO} & gabarito do item & \texttt{Item.gabarito} \\
+    \texttt{TP\_LINGUA} & língua estrangeira: 0 inglês, 1 espanhol (só em Linguagens) &
+      \texttt{Item.linguaEstrangeira} \\
+    \texttt{NU\_PARAM\_A}, \texttt{\_B}, \texttt{\_C} & parâmetros da TRI: discriminação, dificuldade e acerto ao
+      acaso & \texttt{Item.parametroA}, \texttt{B}, \texttt{C} \\
+    \texttt{SG\_AREA} & área do item & a área da prova e da habilidade \\
+    \texttt{CO\_HABILIDADE} & habilidade do item (o número, de 1 a 30, na área) & a relação \texttt{avalia} \\
+    \texttt{IN\_ITEM\_ABAN} & item abandonado (0 ou 1) & filtro da carga \\
+    \texttt{TX\_MOTIVO\_ABAN} & motivo do abandono & não usado \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\textbf{Especialistas do domínio.} Não houve consulta a especialistas: o conhecimento do domínio foi extraído
+dos documentos oficiais do INEP, que são a referência normativa do exame.
+
+\textbf{Reuso.} O modelo reusa a UFO~\cite{guizzardi2022ufo} por meio dos estereótipos da OntoUML (\emph{kind},
+\emph{subkind}, \emph{componenthood}) e a gUFO~\cite{almeida2019gufo} na exportação para OWL feita pela Tonto. As
+ferramentas foram a extensão Tonto do VS Code e a linha de comando \texttt{tonto-language}, versão
+0.9.4~\cite{tonto}, para escrever, verificar e exportar o modelo; o visualizador da Tonto~\cite{tontovisualizer}
+para os diagramas; e o Neo4j 2026.09.0 Community~\cite{neo4jcypher} para o grafo. A preparação dos dados usa
+Python, só com a biblioteca padrão, e o \texttt{pdftotext}.
+
+%% ------------------------------------------------------------------------------------------------------------
+\section{O modelo de referência}
+\label{sec:modelo}
+
+Esta seção corresponde à fase de captura e formalização do SABiO. O modelo é uma ontologia, \texttt{enem}, com
+dois pacotes: \texttt{matriz}, com o que o ENEM avalia (Figura~\ref{fig:matriz}), e \texttt{exame}, com as
+provas e as questões (Figura~\ref{fig:exame}). Os dois pacotes se ligam em dois pontos: a prova
+\emph{pertence a} uma área do conhecimento, e o item \emph{avalia} uma habilidade. O modelo tem 11 \emph{kinds},
+3 \emph{subkinds}, 4 enumerações e 11 relações; todos os atributos são imutáveis (\texttt{const}). A
+verificação da Tonto (\texttt{tonto check}) não aponta erros, avisos, informações nem dicas. O
+Código~\ref{lst:tonto} mostra um trecho do modelo na sintaxe textual da Tonto.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.55\linewidth]{figuras/diagrama_matriz.png}
+  \caption{Pacote \texttt{matriz}: a Matriz de Referência, os eixos cognitivos e a matriz de cada área, com as
+    competências e as habilidades.}
+  \label{fig:matriz}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth,height=0.78\textheight,keepaspectratio]{figuras/diagrama_exame.png}
+  \caption{Pacote \texttt{exame}: a edição, as provas (com os \emph{subkinds} da aplicação), os cadernos, as
+    questões e os itens. As caixas tracejadas são classes do pacote \texttt{matriz}.}
+  \label{fig:exame}
+\end{figure}
+
+\begin{lstlisting}[language=Tonto,caption={Trecho do modelo (\texttt{ontologia/enem.tonto}), sem a documentação: a prova e os seus \emph{subkinds}, o caderno e o caderno adaptado, e três relações do pacote \texttt{exame}.},label=lst:tonto]
+kind Prova
+subkind ProvaRegular
+subkind ProvaDeReaplicacao
+disjoint complete genset aplicacao where ProvaRegular, ProvaDeReaplicacao specializes Prova
+
+kind Caderno {
+    codigo: const number
+    cor: const Cor
+}
+
+subkind CadernoAdaptado specializes Caderno {
+    recurso: const RecursoDeAcessibilidade
+}
+
+@componenthood relation Caderno (const) [1] <>-- temQuestao -- [2..*] (const) Questao
+relation Questao [1..*] -- apresenta -- [1] (const) Item
+relation Item [*] -- avalia -- [1] (const) Habilidade
+\end{lstlisting}
+
+Nas tabelas de relações a seguir, a multiplicidade de cada ponta conta quantos objetos daquela ponta se ligam a
+cada objeto da outra. Nas relações de partes (\emph{componenthood}), o todo é a origem, e as duas pontas são
+\texttt{const}: como os todos são \emph{kinds}, e portanto rígidos, as partes são \emph{essenciais} (o todo não
+pode passar a ter outras partes) e \emph{inseparáveis} (a parte não pode passar a outro todo). As partes têm
+multiplicidade \texttt{[2..*]}, pelo princípio da suplementação fraca: um todo tem mais de uma parte. Nas
+associações, a ponta de destino é \texttt{const}: a ligação, uma vez feita, não muda.
+
+\subsection{\texorpdfstring{Pacote \texttt{matriz}}{Pacote matriz}}
+
+As classes e as relações do pacote estão nas Tabelas~\ref{tab:classes-matriz} e~\ref{tab:relacoes-matriz}.
+
+\begin{table}[htbp]
+  \caption{Classes do pacote \texttt{matriz}. Todas são \emph{kinds}.}
+  \label{tab:classes-matriz}
+  \small
+  \begin{tabularx}{\linewidth}{@{}lXl@{}}
+    \toprule
+    Classe & Descrição & Atributos \\
+    \midrule
+    \texttt{MatrizDeReferencia} & O documento do INEP que define o que o ENEM avalia, formado pelos eixos cognitivos e
+      pelas matrizes das quatro áreas. & \texttt{nome} \\
+    \texttt{EixoCognitivo} & Eixo cognitivo comum a todas as áreas, como \enquote{III. Enfrentar
+      situações-problema (SP)}. A matriz não o liga a competências, habilidades ou itens. &
+      \makecell[l]{\texttt{numeral}, \texttt{sigla},\\ \texttt{nome}, \texttt{descricao}} \\
+    \texttt{AreaDoConhecimento} & Área em que o ENEM se organiza, como Matemática e suas Tecnologias. &
+      \texttt{sigla}, \texttt{nome} \\
+    \texttt{MatrizDeArea} & A parte da Matriz de Referência dedicada a uma área, com as competências e as
+      habilidades que o ENEM avalia nela. & \texttt{nome} \\
+    \texttt{CompetenciaDeArea} & Competência de uma matriz de área, numerada dentro da área (\enquote{Competência
+      de área 1}); reúne de 3 a 5 habilidades. & \texttt{numero}, \texttt{descricao} \\
+    \texttt{Habilidade} & Habilidade de uma matriz de área, numerada de H1 a H30 dentro da área, em sequência
+      contínua pelas competências. É identificada pela área e pelo número: a H12 de Matemática é a área MT com o
+      número 12. & \texttt{numero}, \texttt{descricao} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+  \caption{Relações do pacote \texttt{matriz}. As quatro primeiras são relações de partes
+    (\emph{componenthood}).}
+  \label{tab:relacoes-matriz}
+  \small
+  \begin{tabularx}{\linewidth}{@{}lllX@{}}
+    \toprule
+    Relação & Origem & Destino & Descrição \\
+    \midrule
+    \texttt{temEixoCognitivo} & \texttt{MatrizDeReferencia} [1] & \texttt{EixoCognitivo} [2..*] & os eixos cognitivos
+      são partes da Matriz de Referência \\
+    \texttt{temMatrizDeArea} & \texttt{MatrizDeReferencia} [1] & \texttt{MatrizDeArea} [2..*] & as matrizes das áreas
+      compõem a Matriz de Referência \\
+    \texttt{temCompetencia} & \texttt{MatrizDeArea} [1] & \texttt{CompetenciaDeArea} [2..*] & as competências de área
+      são partes da matriz da área \\
+    \texttt{temHabilidade} & \texttt{CompetenciaDeArea} [1] & \texttt{Habilidade} [2..*] & as habilidades são partes
+      da competência \\
+    \texttt{refereSeA} & \texttt{MatrizDeArea} [1..*] & \texttt{AreaDoConhecimento} [1] & a área do conhecimento de
+      que a matriz de área trata \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{\texorpdfstring{Pacote \texttt{exame}}{Pacote exame}}
+
+As classes do pacote estão na Tabela~\ref{tab:classes-exame} e as relações, na Tabela~\ref{tab:relacoes-exame}.
+Os \emph{subkinds} \texttt{ProvaRegular} e \texttt{ProvaDeReaplicacao} formam o conjunto de generalização
+\texttt{aplicacao}, disjunto e completo: toda prova é de uma, e só uma, aplicação. As quatro enumerações dão os
+valores possíveis de alguns atributos: \texttt{Alternativa} (A a E), \texttt{Cor} (Amarela, Azul, Branca, Cinza,
+Laranja, Rosa e Verde), \texttt{LinguaEstrangeira} (Ingles e Espanhol) e \texttt{RecursoDeAcessibilidade} (Ledor e
+VideoprovaEmLibras).
+
+\begin{table}[htbp]
+  \caption{Classes do pacote \texttt{exame}.}
+  \label{tab:classes-exame}
+  \small
+  \begin{tabularx}{\linewidth}{@{}llXl@{}}
+    \toprule
+    Classe & Estereótipo & Descrição & Atributos \\
+    \midrule
+    \texttt{EdicaoDoEnem} & \emph{kind} & A edição anual do ENEM, como a de 2018: o conjunto das provas daquele ano. &
+      \texttt{ano} \\
+    \texttt{Prova} & \emph{kind} & A prova objetiva de uma área do conhecimento numa aplicação de uma edição. & -- \\
+    \texttt{ProvaRegular} & \emph{subkind} & A prova da aplicação regular. & -- \\
+    \texttt{ProvaDeReaplicacao} & \emph{subkind} & A prova da reaplicação, com itens diferentes dos da aplicação
+      regular. & -- \\
+    \texttt{Caderno} & \emph{kind} & Um caderno da prova (um \enquote{tipo de prova}, para o INEP), identificado
+      por um código e por uma cor. Os cadernos comuns de uma prova trazem os mesmos itens, em ordens diferentes. &
+      \texttt{codigo}, \texttt{cor} \\
+    \texttt{CadernoAdaptado} & \emph{subkind} & Caderno adaptado da aplicação regular: o do ledor e a videoprova
+      em Libras. & \texttt{recurso} \\
+    \texttt{Questao} & \emph{kind} & Uma questão de um caderno: a posição em que o caderno apresenta um item. Nas
+      posições 1 a 5 de Linguagens, o caderno traz duas questões, uma de inglês e uma de espanhol. &
+      \makecell[l]{\texttt{posicao},\\ \texttt{itemAdaptado}} \\
+    \texttt{Item} & \emph{kind} & Um item do ENEM, identificado por um código. O gabarito, a habilidade avaliada, a
+      língua e os parâmetros da TRI são do item: os mesmos em todos os cadernos em que ele aparece. &
+      \makecell[l]{\texttt{codigo}, \texttt{gabarito},\\ \texttt{linguaEstrangeira} [0..1],\\
+      \texttt{parametroA}, \texttt{B}, \texttt{C} [0..1]} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+  \caption{Relações do pacote \texttt{exame}. \texttt{temProva} e \texttt{temQuestao} são relações de partes
+    (\emph{componenthood}).}
+  \label{tab:relacoes-exame}
+  \small
+  \begin{tabularx}{\linewidth}{@{}lllX@{}}
+    \toprule
+    Relação & Origem & Destino & Descrição \\
+    \midrule
+    \texttt{temProva} & \texttt{EdicaoDoEnem} [1] & \texttt{Prova} [2..*] & as provas objetivas são partes da
+      edição \\
+    \texttt{pertenceA} & \texttt{Prova} [*] & \texttt{AreaDoConhecimento} [1] & a área do conhecimento que a prova
+      avalia \\
+    \texttt{temCaderno} & \texttt{Prova} [1] & \texttt{Caderno} [1..*] & os cadernos da prova; nenhuma das duas
+      pontas muda (\texttt{const}) \\
+    \texttt{temQuestao} & \texttt{Caderno} [1] & \texttt{Questao} [2..*] & as questões são partes do caderno \\
+    \texttt{apresenta} & \texttt{Questao} [1..*] & \texttt{Item} [1] & o item que a questão apresenta; o mesmo item
+      aparece em vários cadernos, em posições diferentes \\
+    \texttt{avalia} & \texttt{Item} [*] & \texttt{Habilidade} [1] & a habilidade que o item avalia, sempre da matriz
+      da mesma área da prova \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Decisões de modelagem}
+\label{sec:decisoes}
+
+As principais decisões vieram dos dados, conferidos no arquivo de itens:
+
+\begin{itemize}
+  \item \textbf{Questão e item são classes distintas.} Os quatro cadernos regulares de Matemática trazem os
+    mesmos 45 itens, em ordens diferentes. Em todo o arquivo, o gabarito, a habilidade, a área, a língua e os
+    parâmetros de um item nunca mudam de um caderno para outro: são do item. A posição e a marca de item adaptado
+    mudam: são da questão, isto é, do item naquele caderno. A marca de item adaptado vale 1 só nos cadernos verdes
+    (videoprova em Libras).
+  \item \textbf{A reaplicação é outra prova, e a aplicação é um \emph{subkind}.} O caderno Azul da reaplicação
+    (501) não tem nenhum item em comum com o 459. Há, portanto, duas provas de cada área por edição, e a aplicação
+    é um \emph{subkind} da prova, e não um atributo.
+  \item \textbf{Cadernos adaptados.} O caderno do ledor (466, Laranja) e a videoprova em Libras (470, Verde) são
+    da aplicação regular. Em Matemática, cada um tem 45 questões: 44 itens dos cadernos regulares e um item
+    próprio (no 466, o 55202 no lugar do 111609; no 470, o 86801 no lugar do 111718). O \emph{subkind}
+    \texttt{CadernoAdaptado} registra o recurso de acessibilidade.
+  \item \textbf{Língua estrangeira.} A coluna \texttt{TP\_LINGUA} só existe em Linguagens e nunca muda dentro de
+    um item: é um atributo opcional do item. Nas posições 1 a 5 de Linguagens, o caderno tem duas questões na
+    mesma posição, por isso a posição sozinha não identifica a questão.
+  \item \textbf{Parâmetros da TRI opcionais.} Os itens abandonados por \enquote{não permitir a convergência do
+    algoritmo de estimação da TRI} (8 linhas, nos cadernos da reaplicação de Ciências da Natureza) têm gabarito,
+    mas não têm parâmetros. Os anulados (gabarito \enquote{X}) ficam fora do escopo, e por isso
+    \texttt{Alternativa} vai só de A a E.
+  \item \textbf{A edição é o exame, e não o evento.} A edição é o conjunto das provas de um ano. Os dados não
+    trazem datas nem participantes, que exigiriam modelar a aplicação como evento.
+  \item \textbf{Só as ligações das fontes.} Não há ligação entre eixo cognitivo e habilidade, nem entre a edição e
+    a matriz, porque as fontes não as trazem. A ligação real entre o exame e a matriz é a do item com a
+    habilidade, e a habilidade é achada pela área e pelo número.
+\end{itemize}
+
+\subsection{Exportação para OWL}
+
+A Tonto exporta o modelo para OWL alinhada à gUFO (\texttt{ontologia/enem.ttl}): os \emph{kinds} viram
+\texttt{gufo:Kind} e subclasses de \texttt{gufo:FunctionalComplex}, disjuntos entre si; os \emph{subkinds}, de
+\texttt{gufo:SubKind}; as enumerações, de \texttt{gufo:AbstractIndividualType}, com os valores enumerados; e as
+relações de partes, subpropriedades da inversa de \texttt{gufo:isComponentOf}. O conjunto de generalização
+\texttt{aplicacao} vira a equivalência entre \texttt{Prova} e a união dos dois \emph{subkinds}, que são
+declarados disjuntos. Ao todo, são 11 \emph{kinds}, 3 \emph{subkinds}, 4 enumerações, 15 propriedades de objeto
+(as 11 relações e os 4 atributos cujos valores são enumerações) e 20 propriedades de dados. A exportação dá uma
+única mensagem, informativa: a documentação do conjunto de generalização não tem um recurso RDF onde ficar.
+
+%% ------------------------------------------------------------------------------------------------------------
+\section{Projeto e implementação no Neo4j}
+\label{sec:implementacao}
+
+Esta seção corresponde às fases de projeto e de implementação do SABiO.
+
+\subsection{Ambiente e coexistência}
+
+O grafo fica num Neo4j 2026.09.0 Community local, num banco compartilhado com outro projeto, que já tinha 75 nós
+e 108 relações, com nove rótulos (entre eles \texttt{HabilidadeMat} e \texttt{HabilidadeCien}) e seis tipos de
+relação. Para os dois projetos coexistirem: todo nó deste trabalho leva o rótulo \texttt{Enem}, que permite
+apagá-los com um comando; o rótulo de cada classe começa por \texttt{Enem} (\texttt{EnemHabilidade}, e não
+\texttt{Habilidade}); e as restrições se chamam \texttt{enem\_*}. Antes da carga, uma consulta só de leitura
+listou o que já existia no banco, confirmou que nenhum nome planejado entraria em conflito e contou os nós e as
+relações de fora, que a carga não pode alterar.
+
+\subsection{Mapeamento do modelo para o grafo de propriedades}
+
+A Tabela~\ref{tab:mapeamento} resume o mapeamento. Os tipos de relação são os nomes do modelo em maiúsculas, no
+mesmo sentido: \texttt{TEM\_EIXO\_COGNITIVO}, \texttt{TEM\_MATRIZ\_DE\_AREA}, \texttt{TEM\_COMPETENCIA},
+\texttt{TEM\_HABILIDADE}, \texttt{REFERE\_SE\_A}, \texttt{TEM\_PROVA}, \texttt{PERTENCE\_A},
+\texttt{TEM\_CADERNO}, \texttt{TEM\_QUESTAO}, \texttt{APRESENTA} e \texttt{AVALIA}.
+
+\begin{table}[htbp]
+  \caption{Mapeamento do modelo para o Neo4j.}
+  \label{tab:mapeamento}
+  \small
+  \begin{tabularx}{\linewidth}{@{}lXl@{}}
+    \toprule
+    No modelo & No Neo4j & Exemplo \\
+    \midrule
+    \emph{kind} & rótulo \texttt{Enem} + o nome da classe, mais o rótulo \texttt{Enem} & \texttt{(:EnemItem:Enem)} \\
+    \emph{subkind} & mais um rótulo no mesmo nó, com a mesma regra & \texttt{(:EnemProva:EnemProvaRegular:Enem)} \\
+    relação & tipo de relação com o nome em maiúsculas, no mesmo sentido & \texttt{TEM\_COMPETENCIA} \\
+    atributo & propriedade de mesmo nome & \texttt{parametroB} \\
+    valor de enumeração & texto & \texttt{cor: 'Azul'} \\
+    atributo \texttt{[0..1]} sem valor & propriedade ausente & \texttt{linguaEstrangeira} em Matemática \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Chaves e restrições}
+
+Cada classe com chave natural tem uma restrição de unicidade (Tabela~\ref{tab:restricoes}), só com valores reais.
+As chaves compostas usam propriedades técnicas, fora do modelo, copiadas dos dados para identificar o nó:
+\texttt{area} (a sigla da área) na competência e na habilidade; \texttt{caderno} e \texttt{item} na questão,
+porque em Linguagens a posição se repete; e \texttt{chave} na prova, que junta ano, área e aplicação, já que a
+aplicação é um rótulo e não uma propriedade. A edição Community aceitou as restrições compostas.
+
+\begin{table}[htbp]
+  \caption{Restrições de unicidade.}
+  \label{tab:restricoes}
+  \small
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    Rótulo & Chave & Restrição \\
+    \midrule
+    \texttt{EnemMatrizDeReferencia} & \texttt{nome} & \texttt{enem\_matriz\_de\_referencia} \\
+    \texttt{EnemEixoCognitivo} & \texttt{sigla} & \texttt{enem\_eixo\_cognitivo} \\
+    \texttt{EnemAreaDoConhecimento} & \texttt{sigla} & \texttt{enem\_area\_do\_conhecimento} \\
+    \texttt{EnemMatrizDeArea} & \texttt{nome} & \texttt{enem\_matriz\_de\_area} \\
+    \texttt{EnemCompetenciaDeArea} & (\texttt{area}, \texttt{numero}) & \texttt{enem\_competencia\_de\_area} \\
+    \texttt{EnemHabilidade} & (\texttt{area}, \texttt{numero}) & \texttt{enem\_habilidade} \\
+    \texttt{EnemEdicaoDoEnem} & \texttt{ano} & \texttt{enem\_edicao\_do\_enem} \\
+    \texttt{EnemProva} & \texttt{chave} (ex.: \texttt{2018-MT-regular}) & \texttt{enem\_prova} \\
+    \texttt{EnemCaderno} & \texttt{codigo} & \texttt{enem\_caderno} \\
+    \texttt{EnemQuestao} & (\texttt{caderno}, \texttt{item}) & \texttt{enem\_questao} \\
+    \texttt{EnemItem} & \texttt{codigo} & \texttt{enem\_item} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Carga do A-box}
+
+\textbf{Preparação dos dados.} Os eixos cognitivos e a matriz de Matemática foram extraídos do PDF da matriz
+para dois CSVs, com 5 e 30 linhas. O texto é lido com o \texttt{pdftotext} no modo que mantém as quebras de
+linha do PDF, porque o modo padrão apaga o hífen de \enquote{histórico-geográficos} ao juntar as linhas; as
+linhas quebradas são juntadas com um espaço, ou sem espaço quando terminam em hífen colado a uma palavra. A
+extração para com erro se a numeração das competências ou das habilidades não fechar; testada nas quatro áreas,
+ela dá 9 competências em Linguagens, 7 em Matemática, 8 em Ciências da Natureza e 6 em Ciências Humanas, sempre
+com 30 habilidades. Os 42 textos de Matemática (5 eixos, 7 competências e
+30 habilidades) são iguais, letra por letra, aos de uma transcrição do PDF feita à parte. O arquivo de itens foi
+convertido para UTF-8, com todas as linhas, e o conteúdo da cópia foi conferido contra o original.
+
+\textbf{Scripts de carga.} A carga é feita por três scripts Cypher, que rodam do jeito que estão no Neo4j
+Browser ou no \texttt{cypher-shell}, todos com \texttt{MERGE}: \texttt{01\_restricoes.cypher} cria as
+restrições; \texttt{02\_matriz.cypher} carrega a matriz, os eixos e a matriz de Matemática, com a área, as
+competências e as habilidades; e \texttt{03\_itens.cypher} carrega a edição, a prova, o caderno, as questões e
+os itens do caderno 459. Outro recorte entra trocando, nos scripts, o arquivo da matriz da área e o código do
+caderno. O \texttt{03\_itens.cypher} lê o arquivo de itens com \texttt{LOAD CSV}, fica com as linhas do caderno
+e descarta os itens abandonados (\texttt{IN\_ITEM\_ABAN = 1}). A habilidade de cada item é achada pela área e
+pelo número; ela nunca é criada pelo arquivo de itens.
+
+\textbf{Resultado.} O grafo tem 136 nós e 179 relações deste trabalho (Tabela~\ref{tab:contagens}).
+
+\begin{table}[htbp]
+  \caption{O A-box carregado: nós por rótulo e relações por tipo.}
+  \label{tab:contagens}
+  \small
+  \begin{tabular}{@{}lrlr@{}}
+    \toprule
+    Rótulo & Nós & Tipo de relação & Relações \\
+    \midrule
+    \texttt{EnemMatrizDeReferencia} & 1 & \texttt{TEM\_EIXO\_COGNITIVO} & 5 \\
+    \texttt{EnemEixoCognitivo} & 5 & \texttt{TEM\_MATRIZ\_DE\_AREA} & 1 \\
+    \texttt{EnemMatrizDeArea} & 1 & \texttt{REFERE\_SE\_A} & 1 \\
+    \texttt{EnemAreaDoConhecimento} & 1 & \texttt{TEM\_COMPETENCIA} & 7 \\
+    \texttt{EnemCompetenciaDeArea} & 7 & \texttt{TEM\_HABILIDADE} & 30 \\
+    \texttt{EnemHabilidade} & 30 & \texttt{TEM\_PROVA} & 1 \\
+    \texttt{EnemEdicaoDoEnem} & 1 & \texttt{PERTENCE\_A} & 1 \\
+    \texttt{EnemProva} (e \texttt{EnemProvaRegular}) & 1 & \texttt{TEM\_CADERNO} & 1 \\
+    \texttt{EnemCaderno} & 1 & \texttt{TEM\_QUESTAO} & 44 \\
+    \texttt{EnemQuestao} & 44 & \texttt{APRESENTA} & 44 \\
+    \texttt{EnemItem} & 44 & \texttt{AVALIA} & 44 \\
+    \midrule
+    Total & 136 & Total & 179 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Conferência da carga}
+
+\begin{itemize}
+  \item \textbf{Conteúdo.} O grafo foi lido seguindo as relações (da edição à prova, ao caderno, às questões, aos
+    itens e às habilidades) e comparado, campo a campo, com os CSVs e com o arquivo de itens: os 5 eixos, as 30
+    habilidades e as 44 questões são iguais às fontes. Cada rótulo tem só os atributos do modelo e as
+    propriedades técnicas das chaves. Num caderno que não está no grafo (o 460), a comparação acusa as 44 diferenças.
+  \item \textbf{Idempotência.} Uma segunda carga não cria nenhum nó nem relação; só regrava os mesmos valores.
+  \item \textbf{Dados de fora.} Antes e depois da carga, o banco tem os mesmos 75 nós e 108 relações sem o
+    rótulo \texttt{Enem}.
+  \item \textbf{Remoção.} O \texttt{99\_remover.cypher} apaga os 136 nós, as 179 relações e as 11 restrições, e o
+    banco volta ao estado anterior; a carga refeita do zero dá as mesmas contagens.
+  \item \textbf{Cardinalidades.} O Neo4j não impõe as multiplicidades do modelo, então elas são conferidas por
+    consulta: o grafo cumpre todas, menos as duas que o recorte não alcança. A Matriz de Referência tem uma só
+    matriz de área, e a edição, uma só prova, onde o modelo pede ao menos duas.
+\end{itemize}
+
+%% ------------------------------------------------------------------------------------------------------------
+\section{Testes: as questões de competência}
+\label{sec:testes}
+
+Esta seção corresponde à fase de testes do SABiO. Cada QC é respondida por uma consulta Cypher, só de leitura,
+que percorre as relações do modelo e traz os valores do recorte: a área MT, a habilidade H20 e a prova regular de
+2018. As consultas estão em \texttt{cypher/04\_consultas.cypher}.
+
+\subsection{QC1: as competências e as habilidades de uma área}
+
+A consulta parte da área, pela sigla, e percorre a matriz da área até as competências e as habilidades
+(Código~\ref{lst:qc1}). A resposta está na Tabela~\ref{tab:qc1}.
+
+\begin{lstlisting}[language=Cypher,caption={QC1.},label=lst:qc1]
+MATCH (:EnemAreaDoConhecimento {sigla: 'MT'})<-[:REFERE_SE_A]-(:EnemMatrizDeArea)
+      -[:TEM_COMPETENCIA]->(c:EnemCompetenciaDeArea)-[:TEM_HABILIDADE]->(h:EnemHabilidade)
+WITH c, h ORDER BY h.numero
+RETURN 'C' + c.numero AS competencia, c.descricao AS descricao, collect('H' + h.numero) AS habilidades
+ORDER BY competencia;
+\end{lstlisting}
+
+\begin{table}[htbp]
+  \caption{Resposta da QC1: as competências e as habilidades da matriz de Matemática.}
+  \label{tab:qc1}
+  \small
+  \begin{tabularx}{\linewidth}{@{}lXl@{}}
+    \toprule
+    Comp. & Descrição & Habilidades \\
+    \midrule
+    C1 & Construir significados para os números naturais, inteiros, racionais e reais. & H1 a H5 \\
+    C2 & Utilizar o conhecimento geométrico para realizar a leitura e a representação da realidade e agir sobre
+      ela. & H6 a H9 \\
+    C3 & Construir noções de grandezas e medidas para a compreensão da realidade e a solução de problemas do
+      cotidiano. & H10 a H14 \\
+    C4 & Construir noções de variação de grandezas para a compreensão da realidade e a solução de problemas do
+      cotidiano. & H15 a H18 \\
+    C5 & Modelar e resolver problemas que envolvem variáveis socioeconômicas ou técnico-científicas, usando
+      representações algébricas. & H19 a H23 \\
+    C6 & Interpretar informações de natureza científica e social obtidas da leitura de gráficos e tabelas,
+      realizando previsão de tendência, extrapolação, interpolação e interpretação. & H24 a H26 \\
+    C7 & Compreender o caráter aleatório e não-determinístico dos fenômenos naturais e sociais e utilizar
+      instrumentos adequados para medidas, determinação de amostras e cálculos de probabilidade para interpretar
+      informações de variáveis apresentadas em uma distribuição estatística. & H27 a H30 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{QC2: a competência e a área de uma habilidade}
+
+A habilidade é achada pelo número dentro da matriz da área, porque o número sozinho se repete em todas as áreas;
+o mesmo caminho traz a competência e a área, e um \texttt{OPTIONAL MATCH} busca as outras habilidades da
+competência (Código~\ref{lst:qc2}). Para a H20, \enquote{Interpretar gráfico cartesiano que represente relações
+entre grandezas}, a resposta é a competência C5, da área Matemática e suas Tecnologias, cujas outras habilidades
+são H19, H21, H22 e H23.
+
+\begin{lstlisting}[language=Cypher,caption={QC2.},label=lst:qc2]
+MATCH (a:EnemAreaDoConhecimento {sigla: 'MT'})<-[:REFERE_SE_A]-(:EnemMatrizDeArea)
+      -[:TEM_COMPETENCIA]->(c:EnemCompetenciaDeArea)-[:TEM_HABILIDADE]->(h:EnemHabilidade {numero: 20})
+OPTIONAL MATCH (c)-[:TEM_HABILIDADE]->(outra:EnemHabilidade)
+WHERE outra <> h
+WITH a, c, h, outra ORDER BY outra.numero
+RETURN 'H' + h.numero AS habilidade, h.descricao AS descricao, 'C' + c.numero AS competencia,
+       c.descricao AS descricao_competencia, a.nome AS area, collect('H' + outra.numero) AS outras_habilidades;
+\end{lstlisting}
+
+\subsection{QC3: os itens de uma habilidade, com a posição e o gabarito}
+
+A consulta acha a prova pela edição, pela área e pela aplicação (o rótulo \texttt{EnemProvaRegular}), acha a
+habilidade como na QC2 e desce da prova aos cadernos, às questões e aos itens que avaliam a habilidade
+(Código~\ref{lst:qc3}). A posição devolvida é a da questão, e não a do item: no caderno 460, os mesmos itens
+estão nas posições 151 e 178. A resposta está na Tabela~\ref{tab:qc3}.
+
+\begin{lstlisting}[language=Cypher,caption={QC3.},label=lst:qc3]
+MATCH (:EnemEdicaoDoEnem {ano: 2018})-[:TEM_PROVA]->(p:EnemProvaRegular)
+      -[:PERTENCE_A]->(a:EnemAreaDoConhecimento {sigla: 'MT'})
+MATCH (a)<-[:REFERE_SE_A]-(:EnemMatrizDeArea)-[:TEM_COMPETENCIA]->(:EnemCompetenciaDeArea)
+      -[:TEM_HABILIDADE]->(h:EnemHabilidade {numero: 20})
+MATCH (p)-[:TEM_CADERNO]->(cad:EnemCaderno)-[:TEM_QUESTAO]->(q:EnemQuestao)-[:APRESENTA]->(i:EnemItem)
+      -[:AVALIA]->(h)
+RETURN i.codigo AS item, q.posicao AS posicao, i.gabarito AS gabarito, cad.codigo AS caderno, cad.cor AS cor
+ORDER BY caderno, posicao;
+\end{lstlisting}
+
+\begin{table}[htbp]
+  \caption{Resposta da QC3: os itens que avaliam a H20 na prova regular de Matemática de 2018.}
+  \label{tab:qc3}
+  \small
+  \begin{tabular}{@{}ccccc@{}}
+    \toprule
+    Item & Posição & Gabarito & Caderno & Cor \\
+    \midrule
+    66805 & 142 & E & 459 & Azul \\
+    96201 & 152 & B & 459 & Azul \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{QC4: o que a prova mais cobra, e o que ficou sem item}
+
+Para cada competência da matriz da área, a consulta conta os itens da prova que avaliam cada habilidade; o
+\texttt{OPTIONAL MATCH} mantém na resposta, com zero, o que não tiver item (Código~\ref{lst:qc4}). A resposta
+(Tabela~\ref{tab:qc4}) ordena as competências da mais cobrada para a menos cobrada e dá os itens de cada
+habilidade. A coluna das habilidades sem item vem vazia em todas as linhas: no caderno 459, nenhuma habilidade e
+nenhuma competência ficou sem item, e essa resposta vazia é a certa.
+
+\begin{lstlisting}[language=Cypher,caption={QC4.},label=lst:qc4]
+MATCH (:EnemEdicaoDoEnem {ano: 2018})-[:TEM_PROVA]->(p:EnemProvaRegular)
+      -[:PERTENCE_A]->(a:EnemAreaDoConhecimento {sigla: 'MT'})
+MATCH (a)<-[:REFERE_SE_A]-(:EnemMatrizDeArea)-[:TEM_COMPETENCIA]->(c:EnemCompetenciaDeArea)
+      -[:TEM_HABILIDADE]->(h:EnemHabilidade)
+OPTIONAL MATCH (h)<-[:AVALIA]-(i:EnemItem)<-[:APRESENTA]-(:EnemQuestao)<-[:TEM_QUESTAO]-(:EnemCaderno)
+      <-[:TEM_CADERNO]-(p)
+WITH c, h, count(DISTINCT i) AS n
+ORDER BY h.numero
+RETURN 'C' + c.numero AS competencia, sum(n) AS itens, collect('H' + h.numero + ': ' + n) AS itens_por_habilidade,
+       collect(CASE WHEN n = 0 THEN 'H' + h.numero END) AS habilidades_sem_item
+ORDER BY itens DESC, competencia;
+\end{lstlisting}
+
+\begin{table}[htbp]
+  \caption{Resposta da QC4: itens por competência e por habilidade no caderno 459.}
+  \label{tab:qc4}
+  \small
+  \begin{tabular}{@{}lcll@{}}
+    \toprule
+    Competência & Itens & Itens por habilidade & Sem item \\
+    \midrule
+    C5 & 9 & H19: 2, H20: 2, H21: 2, H22: 2, H23: 1 & -- \\
+    C1 & 8 & H1: 1, H2: 2, H3: 2, H4: 1, H5: 2 & -- \\
+    C7 & 7 & H27: 2, H28: 2, H29: 2, H30: 1 & -- \\
+    C3 & 6 & H10: 1, H11: 2, H12: 1, H13: 1, H14: 1 & -- \\
+    C2 & 5 & H6: 1, H7: 1, H8: 2, H9: 1 & -- \\
+    C6 & 5 & H24: 1, H25: 2, H26: 2 & -- \\
+    C4 & 4 & H15: 1, H16: 1, H17: 1, H18: 1 & -- \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{QC5: o item mais difícil de cada competência}
+
+Segundo o dicionário dos microdados, quanto maior o parâmetro b, mais difícil é o item. A consulta guarda o maior
+b de cada competência e volta aos itens que o têm, com a posição em que aparecem (Código~\ref{lst:qc5}). Se
+houvesse empate, todos os itens com o maior b apareceriam. A Tabela~\ref{tab:qc5} ordena a resposta do mais
+difícil para o menos difícil. O item mais difícil da prova inteira é o 85892, da C3 (H12), com b = 4,77908: é a
+última questão do caderno.
+
+\begin{lstlisting}[language=Cypher,caption={QC5.},label=lst:qc5]
+MATCH (:EnemAreaDoConhecimento {sigla: 'MT'})<-[:REFERE_SE_A]-(:EnemMatrizDeArea)
+      -[:TEM_COMPETENCIA]->(c:EnemCompetenciaDeArea)-[:TEM_HABILIDADE]->(:EnemHabilidade)<-[:AVALIA]-(i:EnemItem)
+WITH c, max(i.parametroB) AS maior_b
+MATCH (c)-[:TEM_HABILIDADE]->(h:EnemHabilidade)<-[:AVALIA]-(i:EnemItem {parametroB: maior_b})
+      <-[:APRESENTA]-(q:EnemQuestao)
+RETURN 'C' + c.numero AS competencia, i.codigo AS item, 'H' + h.numero AS habilidade, i.parametroB AS parametro_b,
+       i.gabarito AS gabarito, q.posicao AS posicao
+ORDER BY parametro_b DESC, competencia;
+\end{lstlisting}
+
+\begin{table}[htbp]
+  \caption{Resposta da QC5: o item de maior parâmetro b em cada competência, do mais difícil para o menos
+    difícil.}
+  \label{tab:qc5}
+  \small
+  \begin{tabular}{@{}cccccc@{}}
+    \toprule
+    Competência & Item & Habilidade & b & Gabarito & Posição \\
+    \midrule
+    C3 & 85892 & H12 & 4,77908 & B & 180 \\
+    C4 & 111628 & H15 & 3,86545 & A & 173 \\
+    C7 & 28815 & H29 & 3,72556 & D & 156 \\
+    C5 & 86027 & H22 & 3,45729 & B & 161 \\
+    C6 & 111725 & H26 & 3,31311 & A & 139 \\
+    C1 & 83742 & H2 & 2,97454 & C & 165 \\
+    C2 & 15884 & H8 & 2,89341 & D & 153 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{QC6: os eixos cognitivos}
+
+Os eixos são partes da Matriz de Referência e não se ligam a nenhuma área: por isso a consulta não passa por
+área, competência ou habilidade (Código~\ref{lst:qc6}). A resposta está na Tabela~\ref{tab:qc6}, com o texto
+do PDF da matriz.
+
+\begin{lstlisting}[language=Cypher,caption={QC6.},label=lst:qc6]
+MATCH (:EnemMatrizDeReferencia)-[:TEM_EIXO_COGNITIVO]->(e:EnemEixoCognitivo)
+RETURN e.numeral AS numeral, e.sigla AS sigla, e.nome AS nome, e.descricao AS descricao
+ORDER BY numeral;
+\end{lstlisting}
+
+\begin{table}[htbp]
+  \caption{Resposta da QC6: os eixos cognitivos da Matriz de Referência.}
+  \label{tab:qc6}
+  \small
+  \begin{tabularx}{\linewidth}{@{}cclX@{}}
+    \toprule
+    & Sigla & Nome & Descrição \\
+    \midrule
+    I & DL & Dominar linguagens & dominar a norma culta da Língua Portuguesa e fazer uso das linguagens
+      matemática, artística e científica e das línguas espanhola e inglesa. \\
+    II & CF & Compreender fenômenos & construir e aplicar conceitos das várias áreas do conhecimento para a
+      compreensão de fenômenos naturais, de processos histórico-geográficos, da produção tecnológica e das
+      manifestações artísticas. \\
+    III & SP & Enfrentar situações-problema & selecionar, organizar, relacionar, interpretar dados e informações
+      representados de diferentes formas, para tomar decisões e enfrentar situações-problema. \\
+    IV & CA & Construir argumentação & relacionar informações, representadas em diferentes formas, e
+      conhecimentos disponíveis em situações concretas, para construir argumentação consistente. \\
+    V & EP & Elaborar propostas & recorrer aos conhecimentos desenvolvidos na escola para elaboração de propostas
+      de intervenção solidária na realidade, respeitando os valores humanos e considerando a diversidade
+      sociocultural. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Conferência das respostas}
+
+As respostas do grafo foram comparadas com as mesmas respostas calculadas direto dos arquivos (os CSVs da matriz
+e o arquivo de itens do INEP), sem passar pelo grafo: as seis batem. A comparação também foi testada ao
+contrário: com os arquivos do caderno 460 no lugar dos do 459 (os mesmos itens, em outra ordem), ela acusa a QC3
+e a QC5, que dependem das posições.
+
+\subsection{Exemplos de instanciação}
+
+As Figuras~\ref{fig:inst-matriz}, \ref{fig:inst-competencia} e~\ref{fig:inst-item} mostram o A-box desenhado no
+Neo4j Browser, a partir de três consultas de exemplo. A primeira mostra a estrutura da
+Matriz de Referência (45 nós e 44 relações): os cinco eixos e a matriz de Matemática, com a área, as sete
+competências e as 30 habilidades. A segunda mostra a competência 6 com as habilidades H24 a H26, os cinco itens
+que as avaliam e as cinco questões do caderno 459 que os apresentam (15 nós e 18 relações). A terceira segue o
+item 85892, o mais difícil da prova, da edição até a área (9 nós e 9 relações): o caminho sai do pacote
+\texttt{exame}, entra no pacote \texttt{matriz} pela relação \texttt{AVALIA} e volta à prova pela área.
+
+\begin{figure}[htbp]
+  \centering
+  \figuraoupendente{figuras/instancias_matriz.png}{\linewidth}{Figura a capturar no Neo4j Browser,
+    salva como \texttt{figuras/instancias\_matriz.png}.}
+  \caption{A estrutura da Matriz de Referência no grafo: os eixos cognitivos e a matriz de Matemática, com a área,
+    as competências e as habilidades.}
+  \label{fig:inst-matriz}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \figuraoupendente{figuras/instancias_competencia.png}{0.9\linewidth}{Figura a capturar no Neo4j Browser,
+    salva como \texttt{figuras/instancias\_competencia.png}.}
+  \caption{A competência 6 de Matemática, com as suas habilidades, os itens que as avaliam e as questões do
+    caderno 459 que os apresentam.}
+  \label{fig:inst-competencia}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \figuraoupendente{figuras/instancias_item.png}{0.9\linewidth}{Figura a capturar no Neo4j Browser,
+    salva como \texttt{figuras/instancias\_item.png}.}
+  \caption{O item 85892 no contexto do exame e da matriz, da edição à área do conhecimento.}
+  \label{fig:inst-item}
+\end{figure}
+
+%% ------------------------------------------------------------------------------------------------------------
+\section{Discussão}
+\label{sec:discussao}
+
+\subsection{Mudanças em relação à proposta}
+
+A proposta foi escrita antes de a dupla conhecer os dados, e mudou onde eles pediram:
+
+\begin{itemize}
+  \item \textbf{Edição.} A proposta previa a edição de 2025; o trabalho usa a de 2018, a dos microdados
+    disponíveis. O modelo e a carga aceitam outras edições.
+  \item \textbf{Um caderno só.} Os quatro cadernos da aplicação regular trazem os mesmos itens, em outra ordem; um
+    caderno, o 459, basta para o A-box.
+  \item \textbf{Itens anulados.} Ficam fora, porque não têm gabarito válido nem parâmetros da TRI.
+  \item \textbf{Questões de competência.} A QC3 passou a falar da posição no caderno e ganhou o gabarito; a QC6
+    é nova e justifica o eixo cognitivo.
+  \item \textbf{Eixos cognitivos.} Continuam no escopo, mas sem ligação com habilidades, que a matriz não faz.
+  \item \textbf{Aplicações e cadernos adaptados.} A reaplicação e os cadernos adaptados, que a proposta não
+    previa, entraram no modelo como \emph{subkinds}, pelo que os dados mostraram.
+\end{itemize}
+
+\subsection{Limitações}
+
+\begin{itemize}
+  \item \textbf{A-box parcial.} O grafo tem uma área e um caderno. Por isso viola duas multiplicidades do modelo:
+    a Matriz de Referência tem uma matriz de área, e a edição, uma prova, onde o modelo pede ao menos duas. O
+    modelo descreve o domínio, e o A-box, só o recorte, foi feito assim para que facilitasse  o entendimento abtraindo uma parte dos dados (meu notebook só tem 1gb de memória restante e chegou a apagar quando tentei puxar todos os dados do inep) .
+  \item \textbf{Restrições não impostas.} O Neo4j impõe só a unicidade das chaves; as multiplicidades e a
+    disjunção dos \emph{subkinds} não são impostas pelo banco e são conferidas por consulta.
+  \item \textbf{O que os dados não trazem.} Sem os enunciados, o grafo não mostra o conteúdo das questões; sem os
+    participantes, não permite analisar o desempenho; e, sem a ligação entre eixos e habilidades, a QC6 só lista
+    os eixos.
+\end{itemize}
+
+%% ------------------------------------------------------------------------------------------------------------
+\section{Conclusão}
+\label{sec:conclusao}
+
+Este trabalho construiu uma ontologia de referência para a Matriz de Referência do ENEM e para as questões da
+prova, seguindo o SABiO. O modelo em OntoUML, escrito na Tonto, separa o que o ENEM avalia (eixos, matrizes de
+área, competências e habilidades) da aplicação do exame (edições, provas, cadernos, questões e itens) e os liga
+pela habilidade que cada item avalia. As decisões de modelagem vieram dos dados: a distinção entre questão e
+item, a reaplicação e os cadernos adaptados como \emph{subkinds}, e os parâmetros da TRI opcionais. O modelo foi
+exportado para OWL alinhada à gUFO e implementado como grafo de propriedades no Neo4j, com o A-box carregado de
+dados reais do ENEM 2018, por uma carga que pode ser repetida e desfeita sem afetar os dados de outro projeto. As
+consultas respondem às seis questões de competência, e as respostas batem com as calculadas direto dos arquivos.
+
+Como trabalhos futuros, ficam a carga das outras áreas, cujas matrizes a extração do PDF já lê, e de outros
+cadernos e edições; o alinhamento com a BNCC, fora do escopo atual; a importação do T-box em gUFO para o próprio
+grafo; e a verificação do A-box por formas SHACL, que a Tonto também gera.
+
+%% ------------------------------------------------------------------------------------------------------------
+\bibliography{referencias}
+
+\appendix
+
+\section{Artefatos}
+
+Os artefatos do trabalho estão organizados nas pastas abaixo.
+
+\begin{lstlisting}
+ontologia/enem.tonto               o modelo, na Tonto
+ontologia/enem.ttl                 a exportação para OWL (gUFO)
+ontologia/diagramas/               os diagramas do modelo
+dados/importacao/                  os CSVs da carga
+cypher/01_restricoes.cypher        as restrições de unicidade
+cypher/02_matriz.cypher            a carga da Matriz de Referência
+cypher/03_itens.cypher             a carga do exame
+cypher/04_consultas.cypher (.md)   as consultas das questões de competência
+cypher/99_remover.cypher           a remoção de tudo o que o trabalho gravou no banco
+relatorio/                         este relatório (relatorio.tex, referencias.bib, figuras/)
+\end{lstlisting}
+
+\end{document}

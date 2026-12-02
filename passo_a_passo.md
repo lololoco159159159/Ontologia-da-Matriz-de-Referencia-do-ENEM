@@ -349,9 +349,15 @@ nas partes e em `temCaderno`, a de origem também.
   `relatorio/figuras/`.
 
 ### E6 — Relatório (`relatorio/`, LaTeX no modelo CEUR de uma coluna)
-- [ ] **E6.1** `relatorio.tex`, no formato do `sample-1col.tex` (classe `ceurart`), em português. Autores, e-mails e
-  afiliação informados pela dupla.
-- [ ] **E6.2** As seções:
+- [x] **E6.1** *(02/12)* `relatorio.tex`, no formato do `sample-1col.tex` (classe `ceurart`, do modelo oficial do
+  CEUR), em português, com `babel` em português e os títulos "Resumo" e "Palavras-chave" (um bloco do preâmbulo
+  troca os títulos em inglês que a classe traz fixos; se der erro, basta apagá-lo). **Faltam, a preencher pela
+  dupla:** os e-mails e a afiliação (`\author` e `\address`), e confirmar a frase sobre especialistas do domínio
+  na Seção 3.
+- [x] **E6.2** *(02/12)* As seções, com 16 tabelas, as 2 figuras do modelo, as 3 figuras de instâncias e os
+  códigos Tonto e Cypher. As figuras de instâncias entram quando os arquivos `figuras/instancias_matriz.png`,
+  `instancias_competencia.png` e `instancias_item.png` existirem (E5.3); até lá, aparece um aviso no lugar. As
+  seções:
   1. Introdução.
   2. Propósito, escopo, usos e usuários, e questões de competência.
   3. Fontes: a matriz do INEP, os microdados de 2018 e o dicionário; o reuso da UFO e da gUFO pela Tonto; e os
@@ -361,9 +367,16 @@ nas partes e em `temCaderno`, a de origem também.
   6. Testes: cada QC com o Cypher, o resultado e os diagramas de instâncias.
   7. Discussão: as mudanças em relação à proposta e as limitações.
   8. Conclusão.
-- [ ] **E6.3** `referencias.bib`, só com o que foi lido ou usado: SABiO, OntoUML e UFO, Tonto, gUFO, INEP e a
-  documentação do Neo4j. A matriz vem no pacote dos microdados de 2018, então a referência dela é a do pacote.
-- [ ] **E6.4** Conferência estática do `.tex` (ambientes, `\ref`, `\cite`, figuras) e compilação no Overleaf.
+- [x] **E6.3** *(02/12)* `referencias.bib`, só com o que foi lido ou usado: SABiO, OntoUML (a tese de Guizzardi) e
+  UFO, Tonto e o visualizador, gUFO, INEP e o manual do Cypher. A matriz vem no pacote dos microdados de 2018,
+  então a referência dela é a do pacote. Todas as 8 entradas são citadas no texto.
+- [ ] **E6.4** Conferência estática do `.tex` e compilação no Overleaf.
+  - *(02/12)* Conferência estática feita: ambientes e chaves balanceados; todo `\ref` com o seu `\label` e todo
+    `\cite` com a sua entrada; as figuras do modelo presentes; as 16 tabelas com o número certo de colunas em
+    todas as linhas; nenhum `_`, `$` ou aspas retas sem escape no texto; e os 6 códigos Cypher iguais aos do
+    `cypher/04_consultas.cypher`.
+  - Falta compilar no Overleaf (a máquina não tem LaTeX). A pasta `relatorio/` traz o `ceurart.cls` e o
+    `elsarticle-num-names.bst` do modelo oficial do CEUR, e compila sozinha: basta subir a pasta inteira.
 
 ### E7 — Fechamento
 - [ ] **E7.1** Repetir as conferências: `tonto check`, contagens, QCs e relatório.
