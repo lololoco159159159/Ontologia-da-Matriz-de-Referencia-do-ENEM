@@ -66,7 +66,8 @@ scripts/                  Python sem bibliotecas extras: extrair a matriz, conve
                           e as QCs
 ontologia/enem.tonto      o modelo; enem.ttl (exportação gUFO); diagramas/ (PNG de cada pacote e SVG do
                           modelo inteiro); views/ (a vista salva do diagrama)
-cypher/                   00_verificacao, 01_restricoes, 02_matriz, 03_itens, 04_consultas, 99_remover
+cypher/                   00_verificacao, 01_restricoes, 02_matriz, 03_itens, 04_consultas (.cypher e .md),
+                          05_exemplos, 99_remover
 relatorio/                relatorio.tex, referencias.bib, figuras/
 ```
 
@@ -315,16 +316,36 @@ nas partes e em `temCaderno`, a de origem também.
   (`01`, `02` e `03`) deu as mesmas estatísticas e passou em toda a conferência da E4.5; o grafo está carregado.
 
 ### E5 — Testes: as questões de competência
-- [ ] **E5.1** `cypher/04_consultas.cypher`, só leitura:
-  - **QC1:** competências e habilidades da matriz de Matemática;
-  - **QC2:** a competência e a área de uma habilidade, e as habilidades irmãs;
-  - **QC3:** itens do caderno que avaliam uma habilidade, com a posição e o gabarito;
-  - **QC4:** habilidades e competências mais cobradas, e as sem item (resposta vazia);
-  - **QC5:** o item de maior parâmetro b em cada competência;
-  - **QC6:** os eixos cognitivos da Matriz de Referência.
-- [ ] **E5.2** `scripts/conferir_qcs.py` calcula as mesmas respostas direto dos CSVs; as duas têm de bater.
-- [ ] **E5.3** Diagramas de instâncias, capturados no Neo4j Browser (`localhost:7474`) com 2 ou 3 consultas de
-  exemplo: a estrutura da matriz, e uma competência com as suas habilidades, os itens e as questões.
+- [x] **E5.1** *(02/12)* `cypher/04_consultas.cypher`, só leitura: uma consulta por QC, que percorre as relações do
+  modelo. Cada uma já traz os valores do recorte (área MT, habilidade H20, prova regular de 2018) e roda do jeito
+  que está, no Neo4j Browser ou no cypher-shell, sem parâmetros. O `cypher/04_consultas.md` tem as mesmas
+  consultas, só com a pergunta e o código de cada QC. As respostas no recorte:
+  - **QC1:** as competências e as habilidades da matriz de Matemática: 7 competências, de C1 (H1–H5) a C7
+    (H27–H30), e 30 habilidades;
+  - **QC2:** a H20 é da competência 5 e da área MT; as outras habilidades da C5 são H19, H21, H22 e H23;
+  - **QC3:** os itens que avaliam a H20: o 66805 (posição 142, gabarito E) e o 96201 (posição 152, gabarito B);
+  - **QC4:** itens por competência: C5 9, C1 8, C7 7, C3 6, C2 5, C6 5 e C4 4; por habilidade, 14 têm 2 itens e
+    16 têm 1; nenhuma habilidade nem competência ficou sem item (a coluna das sem item vem vazia, e é a resposta
+    certa);
+  - **QC5:** o item de maior parâmetro b em cada competência: C1 83742 (H2, b = 2,97454), C2 15884 (H8,
+    2,89341), C3 85892 (H12, 4,77908, o mais difícil da prova), C4 111628 (H15, 3,86545), C5 86027 (H22,
+    3,45729), C6 111725 (H26, 3,31311) e C7 28815 (H29, 3,72556);
+  - **QC6:** os 5 eixos cognitivos: I DL, II CF, III SP, IV CA e V EP.
+- [x] **E5.2** *(02/12)* `scripts/conferir_qcs.py` roda cada consulta do `04_consultas.cypher` e compara a resposta
+  com a calculada direto dos arquivos (os CSVs da matriz e o arquivo de itens do INEP), sem passar pelo grafo:
+  - as 6 respostas batem;
+  - com os arquivos do caderno 460 no lugar do 459 (os mesmos itens, em outra ordem), o script acusa a QC3 e a
+    QC5, que mostram as posições, e termina com erro: a conferência pega a diferença.
+- [ ] **E5.3** Diagramas de instâncias, capturados no Neo4j Browser (`localhost:7474`). As consultas estão em
+  `cypher/05_exemplos.cypher` *(02/12)*, com o passo a passo da captura no cabeçalho:
+  - **Exemplo 1:** a estrutura da Matriz de Referência: os eixos e a matriz de Matemática, com a área, as
+    competências e as habilidades (45 nós e 44 relações);
+  - **Exemplo 2:** a competência 6 com as H24 a H26, os 5 itens que as avaliam e as 5 questões do caderno 459
+    (15 nós e 18 relações);
+  - **Exemplo 3:** o item 85892 no contexto do exame e da matriz, da edição à área (9 nós e 9 relações).
+
+  Falta a captura, que é feita na interface do Browser: exportar cada desenho (PNG ou SVG) para
+  `relatorio/figuras/`.
 
 ### E6 — Relatório (`relatorio/`, LaTeX no modelo CEUR de uma coluna)
 - [ ] **E6.1** `relatorio.tex`, no formato do `sample-1col.tex` (classe `ceurart`), em português. Autores, e-mails e
