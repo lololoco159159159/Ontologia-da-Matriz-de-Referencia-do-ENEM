@@ -327,9 +327,10 @@ nas partes e em `temCaderno`, a de origem também.
   - **QC4:** itens por competência: C5 9, C1 8, C7 7, C3 6, C2 5, C6 5 e C4 4; por habilidade, 14 têm 2 itens e
     16 têm 1; nenhuma habilidade nem competência ficou sem item (a coluna das sem item vem vazia, e é a resposta
     certa);
-  - **QC5:** o item de maior parâmetro b em cada competência: C1 83742 (H2, b = 2,97454), C2 15884 (H8,
-    2,89341), C3 85892 (H12, 4,77908, o mais difícil da prova), C4 111628 (H15, 3,86545), C5 86027 (H22,
-    3,45729), C6 111725 (H26, 3,31311) e C7 28815 (H29, 3,72556);
+  - **QC5:** o item de maior parâmetro b em cada competência (quanto maior o b, mais difícil o item), do mais
+    difícil para o menos difícil: C3 85892 (H12, b = 4,77908, o mais difícil da prova), C4 111628 (H15,
+    3,86545), C7 28815 (H29, 3,72556), C5 86027 (H22, 3,45729), C6 111725 (H26, 3,31311), C1 83742 (H2,
+    2,97454) e C2 15884 (H8, 2,89341);
   - **QC6:** os 5 eixos cognitivos: I DL, II CF, III SP, IV CA e V EP.
 - [x] **E5.2** *(02/12)* `scripts/conferir_qcs.py` roda cada consulta do `04_consultas.cypher` e compara a resposta
   com a calculada direto dos arquivos (os CSVs da matriz e o arquivo de itens do INEP), sem passar pelo grafo:

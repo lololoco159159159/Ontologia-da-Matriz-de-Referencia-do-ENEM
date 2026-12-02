@@ -69,7 +69,7 @@ MATCH (c)-[:TEM_HABILIDADE]->(h:EnemHabilidade)<-[:AVALIA]-(i:EnemItem {parametr
       <-[:APRESENTA]-(q:EnemQuestao)
 RETURN 'C' + c.numero AS competencia, i.codigo AS item, 'H' + h.numero AS habilidade, i.parametroB AS parametro_b,
        i.gabarito AS gabarito, q.posicao AS posicao
-ORDER BY competencia;
+ORDER BY parametro_b DESC, competencia;
 ```
 
 QC6: Quais são os eixos cognitivos da Matriz de Referência, comuns a todas as áreas do conhecimento?

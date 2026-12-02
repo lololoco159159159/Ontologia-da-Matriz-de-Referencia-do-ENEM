@@ -158,6 +158,7 @@ def respostas_dos_arquivos(cadernos):
             r["QC5"] += [(f"C{c}", codigo, f"H{item[0]}", item[1], item[2], posicao)
                          for codigo, item in sorted(candidatos.items()) if item[1] == maior
                          for _, posicao in sorted(item[3])]
+    r["QC5"].sort(key=lambda t: (-t[3], t[0]))         # do mais difícil (maior b) para o menos difícil
     r["QC6"] = sorted(((e["numeral"], e["sigla"], e["nome"], e["descricao"]) for e in eixos), key=lambda t: t[0])
     return r
 
