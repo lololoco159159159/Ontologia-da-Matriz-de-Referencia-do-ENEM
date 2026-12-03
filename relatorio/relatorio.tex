@@ -82,9 +82,9 @@
 
 \title{Ontologia da Matriz de Referência do ENEM e das questões da prova: modelo em OntoUML e grafo em Neo4j}
 
-%% E-mails: acrescente o argumento opcional, como em \author[1]{Nome}[email=nome@exemplo.com].
-\author[1]{Lorenzo Fiorot}
-\author[1]{Paula Monteverde}
+%% E-mails: acrescente o argumento opcional, como em \author{Nome}[email=nome@exemplo.com].
+\author{Lorenzo Fiorot}
+\author{Paula Monteverde}
 
 \begin{abstract}
   O Exame Nacional do Ensino Médio (ENEM) avalia os participantes segundo uma Matriz de Referência, publicada pelo
@@ -891,10 +891,14 @@ e a QC5, que dependem das posições.
 
 \subsection{Exemplos de instanciação}
 
-As Figuras~\ref{fig:inst-matriz}, \ref{fig:inst-competencia} e~\ref{fig:inst-item} mostram o A-box desenhado no
-Neo4j Browser, a partir de três consultas de exemplo. A primeira mostra a estrutura da
-Matriz de Referência (45 nós e 44 relações): os cinco eixos e a matriz de Matemática, com a área, as sete
-competências e as 30 habilidades. A segunda mostra a competência 6 com as habilidades H24 a H26, os cinco itens
+As Figuras~\ref{fig:inst-matriz}, \ref{fig:inst-competencia} e~\ref{fig:inst-item} mostram trechos do A-box no
+Neo4j Browser, a partir de três consultas de exemplo. Em cada uma, a cor do nó indica o seu rótulo, e o painel à
+direita lista os rótulos e os tipos de relação do resultado, com as contagens. O texto dentro de cada nó é uma
+propriedade escolhida pelo Browser (por exemplo, o código do item e o ano da edição; nas competências e nas
+habilidades, a sigla da área): são as cores que identificam o tipo de cada nó. A primeira figura mostra a
+estrutura da Matriz de Referência: os cinco eixos e a matriz de Matemática, com a área, as sete competências e as
+30 habilidades; alguns nós ficam fora do quadro, mas o painel confirma os 45 nós e as 44 relações do resultado. A
+segunda mostra a competência 6 com as habilidades H24 a H26, os cinco itens
 que as avaliam e as cinco questões do caderno 459 que os apresentam (15 nós e 18 relações). A terceira segue o
 item 85892, o mais difícil da prova, da edição até a área (9 nós e 9 relações): o caminho sai do pacote
 \texttt{exame}, entra no pacote \texttt{matriz} pela relação \texttt{AVALIA} e volta à prova pela área.
@@ -910,7 +914,7 @@ item 85892, o mais difícil da prova, da edição até a área (9 nós e 9 rela�
 
 \begin{figure}[htbp]
   \centering
-  \figuraoupendente{figuras/instancias_competencia.png}{0.9\linewidth}{Figura a capturar no Neo4j Browser,
+  \figuraoupendente{figuras/instancias_competencia.png}{\linewidth}{Figura a capturar no Neo4j Browser,
     salva como \texttt{figuras/instancias\_competencia.png}.}
   \caption{A competência 6 de Matemática, com as suas habilidades, os itens que as avaliam e as questões do
     caderno 459 que os apresentam.}
@@ -919,7 +923,7 @@ item 85892, o mais difícil da prova, da edição até a área (9 nós e 9 rela�
 
 \begin{figure}[htbp]
   \centering
-  \figuraoupendente{figuras/instancias_item.png}{0.9\linewidth}{Figura a capturar no Neo4j Browser,
+  \figuraoupendente{figuras/instancias_item.png}{\linewidth}{Figura a capturar no Neo4j Browser,
     salva como \texttt{figuras/instancias\_item.png}.}
   \caption{O item 85892 no contexto do exame e da matriz, da edição à área do conhecimento.}
   \label{fig:inst-item}
