@@ -332,8 +332,8 @@ Python, só com a biblioteca padrão, e o \texttt{pdftotext}.
 \label{sec:modelo}
 
 Esta seção corresponde à fase de captura e formalização do SABiO. O modelo é uma ontologia, \texttt{enem}, com
-dois pacotes: \texttt{matriz}, com o que o ENEM avalia (Figura~\ref{fig:matriz}), e \texttt{exame}, com as
-provas, os cadernos e os itens (Figura~\ref{fig:exame}). Os dois pacotes se ligam em dois pontos: a prova
+dois pacotes: \texttt{exame}, com as provas, os cadernos e os itens (Figura~\ref{fig:exame}), e
+\texttt{matriz}, com o que o ENEM avalia (Figura~\ref{fig:matriz}). Os dois pacotes se ligam em dois pontos: a prova
 \emph{pertence a} uma área do conhecimento, e o item \emph{avalia} uma habilidade. O modelo tem 10 \emph{kinds},
 4 \emph{subkinds}, 2 fases (\emph{phases}), 1 papel (\emph{role}), 1 relator, 3 qualidades (\emph{qualities}), 5
 enumerações e 15 relações; todos os atributos são imutáveis (\texttt{const}). A verificação da Tonto
@@ -342,20 +342,20 @@ do modelo na sintaxe textual da Tonto.
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.55\linewidth]{figuras/diagrama_matriz.png}
-  \caption{Pacote \texttt{matriz}: a Matriz de Referência, os eixos cognitivos e a matriz de cada área, com as
-    competências e as habilidades.}
-  \label{fig:matriz}
-\end{figure}
-
-\begin{figure}[htbp]
-  \centering
   \includegraphics[width=\linewidth,height=0.78\textheight,keepaspectratio]{figuras/diagrama_exame.png}
   \caption{Pacote \texttt{exame}: a edição, as provas e os cadernos, com os seus \emph{subkinds}; a posição no
     caderno, relator que liga o caderno ao item no papel de questão; e o item, com as fases da TRI, as qualidades do
     item calibrado e a relação comparativa \texttt{maisDificilQue}. As caixas tracejadas são classes do pacote
-    \texttt{matriz}.}
+    \texttt{matriz} (Figura~\ref{fig:matriz}).}
   \label{fig:exame}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.55\linewidth]{figuras/diagrama_matriz.png}
+  \caption{Pacote \texttt{matriz}: a Matriz de Referência, os eixos cognitivos e a matriz de cada área, com as
+    competências e as habilidades.}
+  \label{fig:matriz}
 \end{figure}
 
 \begin{lstlisting}[language=Tonto,caption={Trecho do modelo (\texttt{ontologia/enem.tonto}), sem a documentação: o item, com as fases da TRI, a qualidade da dificuldade e a relação comparativa derivada dela; o papel de questão e o relator da posição no caderno; e a relação com a habilidade.},label=lst:tonto]
@@ -374,7 +374,8 @@ quality Dificuldade {
     @characterization [1] -- [1] (const) ItemCalibrado
     valor: const number
 }
-@comparative relation ItemCalibrado [*] -- maisDificilQue -- [*] ItemCalibrado derivedFrom Dificuldade
+@comparative relation ItemCalibrado [*] -- maisDificilQue -- [*] ItemCalibrado
+    derivedFrom Dificuldade
 
 role Questao specializes Item
 
@@ -388,67 +389,17 @@ relator PosicaoNoCaderno {
 relation Item [*] -- avalia -- [1] (const) Habilidade
 \end{lstlisting}
 
-Nas tabelas de relações a seguir, a multiplicidade de cada ponta conta quantos objetos daquela ponta se ligam a
-cada objeto da outra. Nas relações de partes (\emph{componenthood}), o todo é a origem, e as duas pontas são
+Nos diagramas e nas tabelas de relações, cada relação traz a multiplicidade das suas duas pontas, e a
+multiplicidade de cada ponta conta quantos objetos daquela ponta se ligam a cada objeto da outra. Nos diagramas,
+cada atributo também traz a sua: todos são obrigatórios e de um só valor (\texttt{[1]}), menos o gabarito do
+item, que é opcional (\texttt{[0..1]}) e por isso é o único marcado nas tabelas de classes. Nas relações de
+partes (\emph{componenthood}), o todo é a origem, e as duas pontas são
 \texttt{const}: como os todos são \emph{kinds}, e portanto rígidos, as partes são \emph{essenciais} (o todo não
 pode passar a ter outras partes) e \emph{inseparáveis} (a parte não pode passar a outro todo). As partes têm
 multiplicidade \texttt{[2..*]}, pelo princípio da suplementação fraca: um todo tem mais de uma parte. Nas
 mediações e nas caracterizações, a origem é o relator ou a qualidade, e a ponta de destino é \texttt{[1]} e
 \texttt{const}: a posição e as qualidades dependem existencialmente daquilo que ligam ou caracterizam e não passam
 a outro. Nas demais associações, a ponta de destino também é \texttt{const}: a ligação, uma vez feita, não muda.
-
-\subsection{\texorpdfstring{Pacote \texttt{matriz}}{Pacote matriz}}
-
-As classes e as relações do pacote estão nas Tabelas~\ref{tab:classes-matriz} e~\ref{tab:relacoes-matriz}.
-
-\begin{table}[htbp]
-  \caption{Classes do pacote \texttt{matriz}. Todas são \emph{kinds}.}
-  \label{tab:classes-matriz}
-  \small
-  \begin{tabularx}{\linewidth}{@{}lXl@{}}
-    \toprule
-    Classe & Descrição & Atributos \\
-    \midrule
-    \texttt{MatrizDeReferencia} & O documento do INEP que define o que o ENEM avalia, formado pelos eixos cognitivos e
-      pelas matrizes das quatro áreas. & \texttt{nome} \\
-    \texttt{EixoCognitivo} & Eixo cognitivo comum a todas as áreas, como \enquote{III. Enfrentar
-      situações-problema (SP)}. A matriz não o liga a competências, habilidades ou itens. &
-      \makecell[l]{\texttt{numeral}, \texttt{sigla},\\ \texttt{nome}, \texttt{descricao}} \\
-    \texttt{AreaDoConhecimento} & Área em que o ENEM se organiza, como Matemática e suas Tecnologias. &
-      \texttt{sigla}, \texttt{nome} \\
-    \texttt{MatrizDeArea} & A parte da Matriz de Referência dedicada a uma área, com as competências e as
-      habilidades que o ENEM avalia nela. & \texttt{nome} \\
-    \texttt{CompetenciaDeArea} & Competência de uma matriz de área, numerada dentro da área (\enquote{Competência
-      de área 1}); reúne de 3 a 5 habilidades. & \texttt{numero}, \texttt{descricao} \\
-    \texttt{Habilidade} & Habilidade de uma matriz de área, numerada de H1 a H30 dentro da área, em sequência
-      contínua pelas competências. É identificada pela área e pelo número: a H12 de Matemática é a área MT com o
-      número 12. & \texttt{numero}, \texttt{descricao} \\
-    \bottomrule
-  \end{tabularx}
-\end{table}
-
-\begin{table}[htbp]
-  \caption{Relações do pacote \texttt{matriz}. As quatro primeiras são relações de partes
-    (\emph{componenthood}).}
-  \label{tab:relacoes-matriz}
-  \small
-  \begin{tabularx}{\linewidth}{@{}lllX@{}}
-    \toprule
-    Relação & Origem & Destino & Descrição \\
-    \midrule
-    \texttt{temEixoCognitivo} & \texttt{MatrizDeReferencia} [1] & \texttt{EixoCognitivo} [2..*] & os eixos cognitivos
-      são partes da Matriz de Referência \\
-    \texttt{temMatrizDeArea} & \texttt{MatrizDeReferencia} [1] & \texttt{MatrizDeArea} [2..*] & as matrizes das áreas
-      compõem a Matriz de Referência \\
-    \texttt{temCompetencia} & \texttt{MatrizDeArea} [1] & \texttt{CompetenciaDeArea} [2..*] & as competências de área
-      são partes da matriz da área \\
-    \texttt{temHabilidade} & \texttt{CompetenciaDeArea} [1] & \texttt{Habilidade} [2..*] & as habilidades são partes
-      da competência \\
-    \texttt{refereSeA} & \texttt{MatrizDeArea} [1..*] & \texttt{AreaDoConhecimento} [1] & a área do conhecimento de
-      que a matriz de área trata \\
-    \bottomrule
-  \end{tabularx}
-\end{table}
 
 \subsection{\texorpdfstring{Pacote \texttt{exame}}{Pacote exame}}
 
@@ -482,7 +433,7 @@ atributos: \texttt{Alternativa} (A a E), \texttt{Cor} (Amarela, Azul, Branca, Ci
       em Libras. & \texttt{recurso} \\
     \texttt{Item} & \emph{kind} & Um item do ENEM, identificado por um código. O gabarito, a habilidade avaliada, a
       língua e os parâmetros da TRI são do item: os mesmos em todos os cadernos em que ele aparece. O item anulado
-      não tem gabarito. & \makecell[l]{\texttt{codigo},\\ \texttt{gabarito} [0..1]} \\
+      não tem gabarito. & \makecell[tl]{\texttt{codigo},\\ \texttt{gabarito} [0..1]} \\
     \texttt{ItemDeLinguaEstrangeira} & \emph{subkind} & Item de inglês ou de espanhol, da prova de Linguagens. &
       \texttt{lingua} \\
     \texttt{ItemCalibrado} & \emph{phase} & Item cujos parâmetros da TRI o INEP estimou. & -- \\
@@ -499,7 +450,7 @@ atributos: \texttt{Alternativa} (A a E), \texttt{Cor} (Amarela, Azul, Branca, Ci
     \texttt{PosicaoNoCaderno} & \emph{relator} & A posição em que um caderno apresenta uma questão, com o número da
       questão naquele caderno. O mesmo item tem uma posição em cada caderno em que aparece; nas posições 1 a 5 de
       Linguagens, o caderno tem duas posições com o mesmo número, uma de cada língua. &
-      \makecell[l]{\texttt{numero},\\ \texttt{itemAdaptado}} \\
+      \makecell[tl]{\texttt{numero},\\ \texttt{itemAdaptado}} \\
     \bottomrule
   \end{tabularx}
 \end{table}
@@ -525,11 +476,64 @@ atributos: \texttt{Alternativa} (A a E), \texttt{Cor} (Amarela, Azul, Branca, Ci
       questão enquanto tiver ao menos uma posição \\
     \texttt{avalia} & \texttt{Item} [*] & \texttt{Habilidade} [1] & a habilidade que o item avalia, sempre da matriz
       da mesma área da prova \\
-    \emph{characterization} & \makecell[l]{\texttt{Discriminacao} [1],\\ \texttt{Dificuldade} [1],\\
+    \emph{characterization} & \makecell[tl]{\texttt{Discriminacao} [1],\\ \texttt{Dificuldade} [1],\\
       \texttt{AcertoAoAcaso} [1]} & \texttt{ItemCalibrado} [1] & cada item calibrado tem uma qualidade de cada tipo,
       e cada qualidade é de um só item \\
     \texttt{maisDificilQue} & \texttt{ItemCalibrado} [*] & \texttt{ItemCalibrado} [*] & relação comparativa,
       derivada da \texttt{Dificuldade}: irreflexiva e transitiva \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{\texorpdfstring{Pacote \texttt{matriz}}{Pacote matriz}}
+
+As classes e as relações do pacote estão nas Tabelas~\ref{tab:classes-matriz} e~\ref{tab:relacoes-matriz}.
+
+\begin{table}[htbp]
+  \caption{Classes do pacote \texttt{matriz}. Todas são \emph{kinds}.}
+  \label{tab:classes-matriz}
+  \small
+  \begin{tabularx}{\linewidth}{@{}lXl@{}}
+    \toprule
+    Classe & Descrição & Atributos \\
+    \midrule
+    \texttt{MatrizDeReferencia} & O documento do INEP que define o que o ENEM avalia, formado pelos eixos cognitivos e
+      pelas matrizes das quatro áreas. & \texttt{nome} \\
+    \texttt{EixoCognitivo} & Eixo cognitivo comum a todas as áreas, como \enquote{III. Enfrentar
+      situações-problema (SP)}. A matriz não o liga a competências, habilidades ou itens. &
+      \makecell[tl]{\texttt{numeral}, \texttt{sigla},\\ \texttt{nome}, \texttt{descricao}} \\
+    \texttt{AreaDoConhecimento} & Área em que o ENEM se organiza, como Matemática e suas Tecnologias. &
+      \texttt{sigla}, \texttt{nome} \\
+    \texttt{MatrizDeArea} & A parte da Matriz de Referência dedicada a uma área, com as competências e as
+      habilidades que o ENEM avalia nela. & \texttt{nome} \\
+    \texttt{CompetenciaDeArea} & Competência de uma matriz de área, numerada dentro da área (\enquote{Competência
+      de área 1}); reúne de 3 a 5 habilidades. & \texttt{numero}, \texttt{descricao} \\
+    \texttt{Habilidade} & Habilidade de uma matriz de área, numerada de H1 a H30 dentro da área, em sequência
+      contínua pelas competências. É identificada pela área e pelo número: a H12 de Matemática é a área MT com o
+      número 12. & \texttt{numero}, \texttt{descricao} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+  \caption{Relações do pacote \texttt{matriz}. As quatro primeiras são relações de partes
+    (\emph{componenthood}).}
+  \label{tab:relacoes-matriz}
+  \small
+  \begin{tabularx}{\linewidth}{@{}lllX@{}}
+    \toprule
+    Relação & Origem & Destino & Descrição \\
+    \midrule
+    \texttt{temEixoCognitivo} & \texttt{MatrizDeReferencia} [1] & \texttt{EixoCognitivo} [2..*] & os eixos cognitivos
+      são partes da Matriz de Referência \\
+    \texttt{temMatrizDeArea} & \texttt{MatrizDeReferencia} [1] & \texttt{MatrizDeArea} [2..*] & as matrizes das áreas
+      compõem a Matriz de Referência \\
+    \texttt{temCompetencia} & \texttt{MatrizDeArea} [1] & \texttt{CompetenciaDeArea} [2..*] & as competências de área
+      são partes da matriz da área \\
+    \texttt{temHabilidade} & \texttt{CompetenciaDeArea} [1] & \texttt{Habilidade} [2..*] & as habilidades são partes
+      da competência \\
+    \texttt{refereSeA} & \texttt{MatrizDeArea} [1..*] & \texttt{AreaDoConhecimento} [1] & a área do conhecimento de
+      que a matriz de área trata \\
     \bottomrule
   \end{tabularx}
 \end{table}
@@ -773,7 +777,8 @@ A consulta parte da área, pela sigla, e percorre a matriz da área até as comp
 MATCH (:EnemAreaDoConhecimento {sigla: 'MT'})<-[:REFERE_SE_A]-(:EnemMatrizDeArea)
       -[:TEM_COMPETENCIA]->(c:EnemCompetenciaDeArea)-[:TEM_HABILIDADE]->(h:EnemHabilidade)
 WITH c, h ORDER BY h.numero
-RETURN 'C' + c.numero AS competencia, c.descricao AS descricao, collect('H' + h.numero) AS habilidades
+RETURN 'C' + c.numero AS competencia, c.descricao AS descricao,
+       collect('H' + h.numero) AS habilidades
 ORDER BY competencia;
 \end{lstlisting}
 
@@ -813,12 +818,14 @@ são H19, H21, H22 e H23.
 
 \begin{lstlisting}[language=Cypher,caption={QC2.},label=lst:qc2]
 MATCH (a:EnemAreaDoConhecimento {sigla: 'MT'})<-[:REFERE_SE_A]-(:EnemMatrizDeArea)
-      -[:TEM_COMPETENCIA]->(c:EnemCompetenciaDeArea)-[:TEM_HABILIDADE]->(h:EnemHabilidade {numero: 20})
+      -[:TEM_COMPETENCIA]->(c:EnemCompetenciaDeArea)
+      -[:TEM_HABILIDADE]->(h:EnemHabilidade {numero: 20})
 OPTIONAL MATCH (c)-[:TEM_HABILIDADE]->(outra:EnemHabilidade)
 WHERE outra <> h
 WITH a, c, h, outra ORDER BY outra.numero
-RETURN 'H' + h.numero AS habilidade, h.descricao AS descricao, 'C' + c.numero AS competencia,
-       c.descricao AS descricao_competencia, a.nome AS area, collect('H' + outra.numero) AS outras_habilidades;
+RETURN 'H' + h.numero AS habilidade, h.descricao AS descricao,
+       'C' + c.numero AS competencia, c.descricao AS descricao_competencia,
+       a.nome AS area, collect('H' + outra.numero) AS outras_habilidades;
 \end{lstlisting}
 
 \subsection{QC3: os itens de uma habilidade, com a posição e o gabarito}
@@ -835,7 +842,8 @@ MATCH (a)<-[:REFERE_SE_A]-(:EnemMatrizDeArea)-[:TEM_COMPETENCIA]->(:EnemCompeten
       -[:TEM_HABILIDADE]->(h:EnemHabilidade {numero: 20})
 MATCH (p)-[:TEM_CADERNO]->(cad:EnemCaderno)<-[:MEDEIA_CADERNO]-(pos:EnemPosicaoNoCaderno)
       -[:MEDEIA_QUESTAO]->(q:EnemQuestao)-[:AVALIA]->(h)
-RETURN q.codigo AS item, pos.numero AS posicao, q.gabarito AS gabarito, cad.codigo AS caderno, cad.cor AS cor
+RETURN q.codigo AS item, pos.numero AS posicao, q.gabarito AS gabarito,
+       cad.codigo AS caderno, cad.cor AS cor
 ORDER BY caderno, posicao;
 \end{lstlisting}
 
@@ -865,13 +873,14 @@ nenhuma habilidade e nenhuma competência ficou sem item, e essa resposta vazia 
 \begin{lstlisting}[language=Cypher,caption={QC4.},label=lst:qc4]
 MATCH (:EnemEdicaoDoEnem {ano: 2018})-[:TEM_PROVA]->(p:EnemProvaRegular)
       -[:PERTENCE_A]->(a:EnemAreaDoConhecimento {sigla: 'MT'})
-MATCH (a)<-[:REFERE_SE_A]-(:EnemMatrizDeArea)-[:TEM_COMPETENCIA]->(c:EnemCompetenciaDeArea)
-      -[:TEM_HABILIDADE]->(h:EnemHabilidade)
+MATCH (a)<-[:REFERE_SE_A]-(:EnemMatrizDeArea)
+      -[:TEM_COMPETENCIA]->(c:EnemCompetenciaDeArea)-[:TEM_HABILIDADE]->(h:EnemHabilidade)
 OPTIONAL MATCH (h)<-[:AVALIA]-(q:EnemQuestao)<-[:MEDEIA_QUESTAO]-(:EnemPosicaoNoCaderno)
       -[:MEDEIA_CADERNO]->(:EnemCaderno)<-[:TEM_CADERNO]-(p)
 WITH c, h, count(DISTINCT q) AS n
 ORDER BY h.numero
-RETURN 'C' + c.numero AS competencia, sum(n) AS itens, collect('H' + h.numero + ': ' + n) AS itens_por_habilidade,
+RETURN 'C' + c.numero AS competencia, sum(n) AS itens,
+       collect('H' + h.numero + ': ' + n) AS itens_por_habilidade,
        collect(CASE WHEN n = 0 THEN 'H' + h.numero END) AS habilidades_sem_item
 ORDER BY itens DESC, competencia;
 \end{lstlisting}
@@ -908,12 +917,14 @@ o menos difícil. O item mais difícil da prova inteira é o 85892, da C3 (H12),
 
 \begin{lstlisting}[language=Cypher,caption={QC5.},label=lst:qc5]
 MATCH (:EnemAreaDoConhecimento {sigla: 'MT'})<-[:REFERE_SE_A]-(:EnemMatrizDeArea)
-      -[:TEM_COMPETENCIA]->(c:EnemCompetenciaDeArea)-[:TEM_HABILIDADE]->(:EnemHabilidade)<-[:AVALIA]-(i:EnemItemCalibrado)
+      -[:TEM_COMPETENCIA]->(c:EnemCompetenciaDeArea)-[:TEM_HABILIDADE]->(:EnemHabilidade)
+      <-[:AVALIA]-(i:EnemItemCalibrado)
 WITH c, max(i.dificuldade) AS maior_dificuldade
-MATCH (c)-[:TEM_HABILIDADE]->(h:EnemHabilidade)<-[:AVALIA]-(i:EnemItemCalibrado {dificuldade: maior_dificuldade})
+MATCH (c)-[:TEM_HABILIDADE]->(h:EnemHabilidade)
+      <-[:AVALIA]-(i:EnemItemCalibrado {dificuldade: maior_dificuldade})
       <-[:MEDEIA_QUESTAO]-(pos:EnemPosicaoNoCaderno)
-RETURN 'C' + c.numero AS competencia, i.codigo AS item, 'H' + h.numero AS habilidade, i.dificuldade AS dificuldade,
-       i.gabarito AS gabarito, pos.numero AS posicao
+RETURN 'C' + c.numero AS competencia, i.codigo AS item, 'H' + h.numero AS habilidade,
+       i.dificuldade AS dificuldade, i.gabarito AS gabarito, pos.numero AS posicao
 ORDER BY dificuldade DESC, competencia;
 \end{lstlisting}
 
@@ -985,8 +996,9 @@ e a QC5, que dependem das posições.
 As Figuras~\ref{fig:inst-matriz}, \ref{fig:inst-competencia} e~\ref{fig:inst-item} mostram trechos do A-box no
 Neo4j Browser, a partir de três consultas de exemplo. Em cada uma, a cor do nó indica o seu rótulo, e o painel à
 direita lista os rótulos e os tipos de relação do resultado, com as contagens. O texto dentro de cada nó é uma
-propriedade escolhida pelo Browser (por exemplo, o código do item e o ano da edição; nas competências e nas
-habilidades, a sigla da área): são as cores que identificam o tipo de cada nó. A primeira figura mostra a
+propriedade escolhida pelo Browser, e nem sempre a que identifica o nó: o item aparece com o acerto ao acaso; a
+posição, com o código do caderno; e a competência e a habilidade, com a sigla da área. São as cores que
+identificam o tipo de cada nó. A primeira figura mostra a
 estrutura da Matriz de Referência: os cinco eixos e a matriz de Matemática, com a área, as sete competências e as
 30 habilidades; alguns nós ficam fora do quadro, mas o painel confirma os 45 nós e as 44 relações do resultado. A
 segunda mostra a competência 6 com as habilidades H24 a H26, os cinco itens que as avaliam e as posições em que o
@@ -1017,7 +1029,8 @@ passa pela posição até o item, entra no pacote \texttt{matriz} pela relação
   \centering
   \figuraoupendente{figuras/instancias_item.png}{\linewidth}{Figura a capturar no Neo4j Browser,
     salva como \texttt{figuras/instancias\_item.png}.}
-  \caption{O item 85892 no contexto do exame e da matriz, da edição à área do conhecimento.}
+  \caption{O item 85892, que o Browser mostra pelo acerto ao acaso (0,02107), no contexto do exame e da matriz,
+    da edição à área do conhecimento.}
   \label{fig:inst-item}
 \end{figure}
 
@@ -1054,7 +1067,9 @@ o professor pediu:
 \begin{itemize}
   \item \textbf{A-box parcial.} O grafo tem uma área e um caderno. Por isso viola duas multiplicidades do modelo:
     a Matriz de Referência tem uma matriz de área, e a edição, uma prova, onde o modelo pede ao menos duas. O
-    modelo descreve o domínio, e o A-box, só o recorte, foi feito assim para que facilitasse  o entendimento abtraindo uma parte dos dados (meu notebook só tem 1gb de memória restante e chegou a apagar quando tentei puxar todos os dados do inep) .
+    modelo descreve o domínio, e o A-box, só o recorte. O recorte foi escolhido para facilitar o entendimento,
+    abstraindo parte dos dados, e também por uma limitação prática: a máquina usada no trabalho tinha cerca de
+    1~GB de memória livre e chegou a desligar quando se tentou carregar todos os dados do INEP.
   \item \textbf{Restrições não impostas.} O Neo4j impõe só a unicidade das chaves; as multiplicidades, a
     disjunção dos \emph{subkinds} e das fases e a completude dos conjuntos de generalização não são impostas pelo
     banco e são conferidas por consulta.
@@ -1098,6 +1113,7 @@ Os artefatos do trabalho estão organizados nas pastas abaixo.
 ontologia/enem.tonto               o modelo, na Tonto
 ontologia/enem.ttl                 a exportação para OWL (gUFO)
 ontologia/diagramas/               os diagramas do modelo
+ontologia/views/enem.tontoview     a vista dos diagramas no visualizador da Tonto
 dados/importacao/                  os CSVs da carga
 cypher/01_restricoes.cypher        as restrições de unicidade
 cypher/02_matriz.cypher            a carga da Matriz de Referência

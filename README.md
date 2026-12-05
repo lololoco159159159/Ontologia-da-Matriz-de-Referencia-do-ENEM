@@ -46,6 +46,9 @@ pontos: a **prova pertence a uma área** do conhecimento, e o **item avalia uma 
   <img src="ontologia/diagramas/exame.png" alt="Diagrama do pacote exame" width="50%">
 </p>
 
+Nos diagramas, cada relação mostra a multiplicidade das duas pontas, e cada atributo, a sua: `[1]` quando é
+obrigatório e de um só valor, e `[0..1]` quando é opcional, como o gabarito do item.
+
 Decisões de modelagem tomadas a partir dos dados:
 
 - **A posição no caderno é um relator, e a questão é um papel do item.** O mesmo item aparece em vários cadernos,
@@ -120,7 +123,8 @@ MATCH (a)<-[:REFERE_SE_A]-(:EnemMatrizDeArea)-[:TEM_COMPETENCIA]->(:EnemCompeten
       -[:TEM_HABILIDADE]->(h:EnemHabilidade {numero: 20})
 MATCH (p)-[:TEM_CADERNO]->(cad:EnemCaderno)<-[:MEDEIA_CADERNO]-(pos:EnemPosicaoNoCaderno)
       -[:MEDEIA_QUESTAO]->(q:EnemQuestao)-[:AVALIA]->(h)
-RETURN q.codigo AS item, pos.numero AS posicao, q.gabarito AS gabarito, cad.codigo AS caderno, cad.cor AS cor
+RETURN q.codigo AS item, pos.numero AS posicao, q.gabarito AS gabarito,
+       cad.codigo AS caderno, cad.cor AS cor
 ORDER BY caderno, posicao;
 ```
 
@@ -175,7 +179,7 @@ npx --package=tonto-language@0.9.4 tonto gufo ontologia/enem.tonto --write   # g
 │   ├── enem.tonto                      o modelo em OntoUML, na Tonto
 │   ├── enem.ttl                        a exportação para OWL (gUFO)
 │   ├── diagramas/                      os diagramas do modelo
-│   └── views/                          a disposição dos diagramas no visualizador da Tonto
+│   └── views/                          a vista dos diagramas no visualizador da Tonto
 ├── cypher/
 │   ├── 01_restricoes.cypher            as restrições de unicidade
 │   ├── 02_matriz.cypher                a carga da Matriz de Referência

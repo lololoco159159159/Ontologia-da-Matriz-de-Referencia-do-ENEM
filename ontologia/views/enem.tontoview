@@ -15,7 +15,7 @@
     "fontSize": "medium",
     "showAttributes": true,
     "showCardinalities": true,
-    "showExactlyOne": false,
+    "showExactlyOne": true,
     "showRelationNames": true,
     "showRelationStereotypes": true,
     "showEndDecorations": true,
@@ -35,7 +35,7 @@
   },
   "nodes": {
     "exame::EdicaoDoEnem": {
-      "x": 162,
+      "x": 155,
       "y": 6
     },
     "exame::Prova": {
@@ -55,11 +55,11 @@
       "y": 386
     },
     "exame::Caderno": {
-      "x": 154,
+      "x": 146,
       "y": 428
     },
     "exame::CadernoAdaptado": {
-      "x": 14,
+      "x": 6,
       "y": 606
     },
     "exame::RecursoDeAcessibilidade": {
@@ -67,7 +67,7 @@
       "y": 733
     },
     "exame::PosicaoNoCaderno": {
-      "x": 294,
+      "x": 286,
       "y": 623
     },
     "exame::Item": {
@@ -83,19 +83,19 @@
       "y": 849
     },
     "exame::ItemDeLinguaEstrangeira": {
-      "x": 336,
+      "x": 334,
       "y": 836
     },
     "exame::ItemAbandonado": {
-      "x": 558,
+      "x": 566,
       "y": 836
     },
     "exame::ItemCalibrado": {
-      "x": 786,
+      "x": 806,
       "y": 849
     },
     "exame::LinguaEstrangeira": {
-      "x": 364,
+      "x": 354,
       "y": 968
     },
     "exame::MotivoDeAbandono": {
@@ -103,15 +103,15 @@
       "y": 968
     },
     "exame::Discriminacao": {
-      "x": 528,
+      "x": 511,
       "y": 1012
     },
     "exame::AcertoAoAcaso": {
-      "x": 674,
+      "x": 676,
       "y": 1012
     },
     "exame::Dificuldade": {
-      "x": 818,
+      "x": 841,
       "y": 1012
     },
     "matriz::MatrizDeReferencia": {
@@ -119,11 +119,11 @@
       "y": 6
     },
     "matriz::MatrizDeArea": {
-      "x": 1322,
+      "x": 1314,
       "y": 166
     },
     "matriz::EixoCognitivo": {
-      "x": 1490,
+      "x": 1482,
       "y": 141
     },
     "matriz::AreaDoConhecimento": {
@@ -131,11 +131,11 @@
       "y": 158
     },
     "matriz::CompetenciaDeArea": {
-      "x": 1310,
+      "x": 1302,
       "y": 338
     },
     "matriz::Habilidade": {
-      "x": 1310,
+      "x": 1302,
       "y": 518
     }
   },
@@ -143,23 +143,23 @@
     "rel:exame::ItemCalibrado->exame::ItemCalibrado:comparative:maisDificilQue": {
       "points": [
         {
-          "x": 894,
+          "x": 914,
           "y": 860
         },
         {
-          "x": 946,
+          "x": 948,
           "y": 860
         },
         {
-          "x": 946,
+          "x": 948,
           "y": 924
         },
         {
-          "x": 878,
+          "x": 898,
           "y": 924
         },
         {
-          "x": 878,
+          "x": 898,
           "y": 891
         }
       ]
