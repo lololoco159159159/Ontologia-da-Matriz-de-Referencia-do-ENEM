@@ -1,8 +1,8 @@
-/// O que o ENEM avalia, segundo a Matriz de Referência do INEP, e como as questões
-/// dos cadernos de uma prova se ligam às habilidades dessa matriz.
+/// O que o ENEM avalia, segundo a Matriz de Referência do INEP, e como os itens dos
+/// cadernos de uma prova se ligam às habilidades dessa matriz.
 /// @label ENEM: Matriz de Referência e itens das provas
 /// @namespace https://example.org/enem#
-/// @version 1.0.0
+/// @version 2.0.0
 /// @creator Lorenzo Fiorot
 /// @creator Paula Monteverde
 ontology enem
@@ -81,8 +81,8 @@ kind Habilidade {
 /// A área do conhecimento de que trata a matriz de área.
 relation MatrizDeArea [1..*] -- refereSeA -- [1] (const) AreaDoConhecimento
 
-/// As edições do ENEM, as suas provas, os cadernos de cada prova, as questões dos
-/// cadernos e os itens que elas apresentam.
+/// As edições do ENEM, as suas provas e cadernos, as posições em que cada caderno
+/// apresenta os itens, e a habilidade da matriz que cada item avalia.
 package exame
 use matriz
 
@@ -92,9 +92,8 @@ kind EdicaoDoEnem {
     ano: const number
 }
 
-/// Prova objetiva de uma área do conhecimento numa aplicação de uma edição. Os cadernos
-/// de uma prova trazem os mesmos itens, salvo os adaptados, que podem trazer menos. A
-/// aplicação regular e a reaplicação têm itens diferentes, então cada uma tem a sua prova.
+/// Prova objetiva de uma área do conhecimento numa aplicação de uma edição. A aplicação
+/// regular e a reaplicação têm itens diferentes, então cada uma tem a sua prova.
 kind Prova
 
 /// Prova da aplicação regular da edição.
@@ -107,7 +106,8 @@ subkind ProvaDeReaplicacao
 disjoint complete genset aplicacao where ProvaRegular, ProvaDeReaplicacao specializes Prova
 
 /// Caderno de uma prova, que o INEP chama de tipo de prova, identificado por um código e
-/// uma cor. Os cadernos de uma prova trazem os mesmos itens em ordens diferentes.
+/// uma cor. Os cadernos comuns de uma prova apresentam os mesmos itens, em ordens
+/// diferentes.
 kind Caderno {
     /// Código do caderno nos microdados do INEP (CO_PROVA), como 459.
     codigo: const number
@@ -115,43 +115,95 @@ kind Caderno {
     cor: const Cor
 }
 
-/// Caderno adaptado da aplicação regular: o do ledor e a videoprova em Libras. Pode
-/// trazer menos itens que os cadernos comuns da mesma prova.
+/// Caderno adaptado da aplicação regular: o do ledor e a videoprova em Libras. Em
+/// Matemática, cada um troca um dos itens dos cadernos comuns por um item próprio.
 subkind CadernoAdaptado specializes Caderno {
     /// Recurso de acessibilidade para o qual o caderno foi adaptado.
     recurso: const RecursoDeAcessibilidade
 }
 
-/// Questão de um caderno: a posição em que o caderno apresenta um item. Nas posições 1 a
-/// 5 de Linguagens, o caderno traz duas questões na mesma posição, uma de inglês e uma de
-/// espanhol, e o participante responde só a da língua que escolheu.
-kind Questao {
-    /// Posição da questão no caderno (CO_POSICAO), de 1 a 180 na numeração da edição.
-    posicao: const number
-    /// Se o item aparece adaptado nesta questão (IN_ITEM_ADAPTADO).
-    itemAdaptado: const boolean
-}
-
-/// Item do ENEM, identificado por um código. O gabarito, a habilidade avaliada, a língua
-/// e os parâmetros da TRI são do item: são os mesmos em todos os cadernos em que ele
-/// aparece. Os itens anulados ficam fora do escopo.
+/// Item do ENEM, identificado por um código. O gabarito, a habilidade avaliada, a língua e
+/// os parâmetros da TRI são do item: os mesmos em todos os cadernos em que ele aparece.
 kind Item {
     /// Código do item nos microdados do INEP (CO_ITEM).
     codigo: const number
-    /// Alternativa correta.
-    gabarito: const Alternativa
-    /// Língua estrangeira do item, só nos itens de inglês e de espanhol de Linguagens.
-    linguaEstrangeira: const LinguaEstrangeira [0..1]
-    /// Parâmetro a da TRI, a discriminação: o quanto o item separa quem domina a
-    /// habilidade de quem não a domina. Ausente nos itens abandonados.
-    parametroA: const number [0..1]
-    /// Parâmetro b da TRI, a dificuldade: quanto maior, mais difícil é o item. Ausente
-    /// nos itens abandonados.
-    parametroB: const number [0..1]
-    /// Parâmetro c da TRI, o acerto ao acaso: a probabilidade de acertar o item sem
-    /// dominar a habilidade. Ausente nos itens abandonados.
-    parametroC: const number [0..1]
+    /// Alternativa correta. Um item anulado não tem gabarito: nos microdados, ele aparece
+    /// como "X".
+    gabarito: const Alternativa [0..1]
 }
+
+/// Item de língua estrangeira, da prova de Linguagens: de inglês ou de espanhol. Nas
+/// posições 1 a 5 de Linguagens, o caderno traz um item de cada língua, e o participante
+/// responde ao da língua que escolheu.
+subkind ItemDeLinguaEstrangeira specializes Item {
+    /// Língua do item (TP_LINGUA).
+    lingua: const LinguaEstrangeira
+}
+
+/// Item cujos parâmetros da TRI o INEP estimou: a discriminação, a dificuldade e o acerto
+/// ao acaso.
+phase ItemCalibrado specializes Item
+
+/// Item que o INEP abandonou na estimação dos parâmetros da TRI (IN_ITEM_ABAN): anulado,
+/// ou sem convergência do algoritmo de estimação. Um item abandonado não tem parâmetros.
+phase ItemAbandonado specializes Item {
+    /// Motivo do abandono (TX_MOTIVO_ABAN).
+    motivo: const MotivoDeAbandono
+}
+
+/// Na estimação dos parâmetros da TRI, todo item ou é calibrado ou é abandonado.
+disjoint complete genset situacaoNaTRI where ItemCalibrado, ItemAbandonado specializes Item
+
+/// Discriminação do item, o parâmetro a da TRI: o quanto o item separa os participantes
+/// que dominam a habilidade avaliada dos que não a dominam.
+quality Discriminacao {
+    @characterization [1] -- [1] (const) ItemCalibrado
+    /// Valor do parâmetro a (NU_PARAM_A).
+    valor: const number
+}
+
+/// Dificuldade do item, o parâmetro b da TRI: quanto maior, mais difícil é o item.
+quality Dificuldade {
+    @characterization [1] -- [1] (const) ItemCalibrado
+    /// Valor do parâmetro b (NU_PARAM_B).
+    valor: const number
+}
+
+/// Acerto ao acaso, o parâmetro c da TRI: a probabilidade de um participante acertar o
+/// item sem dominar a habilidade.
+quality AcertoAoAcaso {
+    @characterization [1] -- [1] (const) ItemCalibrado
+    /// Valor do parâmetro c (NU_PARAM_C).
+    valor: const number
+}
+
+/// Um item calibrado é mais difícil que outro quando a sua dificuldade é maior. A relação
+/// é irreflexiva e transitiva: nenhum item é mais difícil que ele mesmo.
+@comparative relation ItemCalibrado [*] -- maisDificilQue -- [*] ItemCalibrado derivedFrom Dificuldade
+
+/// O item enquanto apresentado em cadernos de prova: é uma questão enquanto houver uma
+/// posição que o ponha num caderno. O mesmo item é questão de vários cadernos, em
+/// posições diferentes.
+role Questao specializes Item
+
+/// A posição em que um caderno apresenta uma questão. É ela que liga o caderno à questão e
+/// tem o número da questão naquele caderno; o mesmo item tem uma posição em cada caderno
+/// em que aparece, e um caderno apresenta cada questão numa só posição. Nas posições 1 a
+/// 5 de Linguagens, o caderno tem duas posições com o mesmo número, uma para cada língua.
+relator PosicaoNoCaderno {
+    @mediation [2..*] -- [1] (const) Caderno
+    @mediation [1..*] -- [1] (const) Questao
+    /// Número da questão no caderno (CO_POSICAO), de 1 a 180 na numeração da edição.
+    numero: const number
+    /// Se o caderno apresenta o item adaptado nesta posição (IN_ITEM_ADAPTADO), como na
+    /// videoprova em Libras.
+    itemAdaptado: const boolean
+}
+
+/// A habilidade da matriz que o item avalia. É sempre uma habilidade da matriz da mesma
+/// área da prova em que o item aparece: nos microdados, ela vem como a área do item e um
+/// número de 1 a 30.
+relation Item [*] -- avalia -- [1] (const) Habilidade
 
 /// As provas objetivas da edição.
 @componenthood relation EdicaoDoEnem (const) [1] <>-- temProva -- [2..*] (const) Prova
@@ -161,19 +213,6 @@ relation Prova [*] -- pertenceA -- [1] (const) AreaDoConhecimento
 
 /// Os cadernos da prova.
 relation Prova (const) [1] -- temCaderno -- [1..*] (const) Caderno
-
-/// As questões do caderno, uma em cada posição, salvo nas posições de língua
-/// estrangeira de Linguagens, que têm duas.
-@componenthood relation Caderno (const) [1] <>-- temQuestao -- [2..*] (const) Questao
-
-/// O item que a questão apresenta. O mesmo item aparece em vários cadernos, em posições
-/// diferentes.
-relation Questao [1..*] -- apresenta -- [1] (const) Item
-
-/// A habilidade da matriz que o item avalia. É sempre uma habilidade da matriz da mesma
-/// área da prova em que o item aparece: nos microdados, ela vem como a área do item e um
-/// número de 1 a 30.
-relation Item [*] -- avalia -- [1] (const) Habilidade
 
 /// Alternativas de resposta de um item.
 enum Alternativa {
@@ -205,4 +244,10 @@ enum LinguaEstrangeira {
 enum RecursoDeAcessibilidade {
     Ledor,
     VideoprovaEmLibras
+}
+
+/// Motivos pelos quais o INEP abandona um item na estimação dos parâmetros da TRI.
+enum MotivoDeAbandono {
+    Anulado,
+    SemConvergenciaDaTRI
 }

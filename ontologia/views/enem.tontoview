@@ -1,0 +1,172 @@
+{
+  "version": 1,
+  "content": {
+    "scope": "file",
+    "showExternalReferences": true,
+    "showDatatypes": true,
+    "showGensets": true,
+    "derivedMaterialMode": "both"
+  },
+  "display": {
+    "taxonomyOnly": false,
+    "partonomyOnly": false,
+    "routing": "straight",
+    "fontFamily": "sans",
+    "fontSize": "medium",
+    "showAttributes": true,
+    "showCardinalities": true,
+    "showExactlyOne": false,
+    "showRelationNames": true,
+    "showRelationStereotypes": true,
+    "showEndDecorations": true,
+    "showRoleNames": true,
+    "showColors": true,
+    "transparentBackground": false,
+    "showLegend": false,
+    "showPackageGroups": true,
+    "qualifyNames": false
+  },
+  "layout": {
+    "direction": "DOWN",
+    "associationDistance": 100,
+    "nodeSpacing": 60,
+    "rankSpacing": 100,
+    "groupByPackage": false
+  },
+  "nodes": {
+    "matriz::MatrizDeReferencia": {
+      "x": 411,
+      "y": 12
+    },
+    "matriz::DescritorDaMatriz": {
+      "x": 208,
+      "y": 238
+    },
+    "matriz::EixoCognitivo": {
+      "x": 12,
+      "y": 483
+    },
+    "matriz::AreaDoConhecimento": {
+      "x": 464,
+      "y": 483
+    },
+    "matriz::MatrizDeArea": {
+      "x": 446,
+      "y": 238
+    },
+    "matriz::CompetenciaDeArea": {
+      "x": 232,
+      "y": 494
+    },
+    "matriz::Habilidade": {
+      "x": 465,
+      "y": 754
+    },
+    "exame::EdicaoDoEnem": {
+      "x": 1598,
+      "y": 12
+    },
+    "exame::Prova": {
+      "x": 1602,
+      "y": 258
+    },
+    "exame::ProvaRegular": {
+      "x": 1702,
+      "y": 483
+    },
+    "exame::ProvaDeReaplicacao": {
+      "x": 2146,
+      "y": 483
+    },
+    "exame::Caderno": {
+      "x": 1900,
+      "y": 494
+    },
+    "exame::CadernoAdaptado": {
+      "x": 2089,
+      "y": 748
+    },
+    "exame::Item": {
+      "x": 1342,
+      "y": 500
+    },
+    "exame::ItemDeLinguaEstrangeira": {
+      "x": 1527,
+      "y": 748
+    },
+    "exame::ItemCalibrado": {
+      "x": 743,
+      "y": 748
+    },
+    "exame::ItemAbandonado": {
+      "x": 1244,
+      "y": 748
+    },
+    "exame::Discriminacao": {
+      "x": 916,
+      "y": 517
+    },
+    "exame::Dificuldade": {
+      "x": 703,
+      "y": 517
+    },
+    "exame::AcertoAoAcaso": {
+      "x": 1129,
+      "y": 517
+    },
+    "exame::Questao": {
+      "x": 1818,
+      "y": 996
+    },
+    "exame::PosicaoNoCaderno": {
+      "x": 1805,
+      "y": 748
+    },
+    "exame::HabilidadeAvaliada": {
+      "x": 1007,
+      "y": 996
+    },
+    "exame::Classificacao": {
+      "x": 960,
+      "y": 736
+    },
+    "exame::Alternativa": {
+      "x": 1312,
+      "y": 152
+    },
+    "exame::Cor": {
+      "x": 1972,
+      "y": 182
+    },
+    "exame::LinguaEstrangeira": {
+      "x": 1552,
+      "y": 892
+    },
+    "exame::RecursoDeAcessibilidade": {
+      "x": 2112,
+      "y": 892
+    },
+    "exame::MotivoDeAbandono": {
+      "x": 1272,
+      "y": 892
+    }
+  },
+  "edges": {
+    "rel:exame::Item->exame::HabilidadeAvaliada:material:avalia": {
+      "points": [
+        {
+          "x": 1405,
+          "y": 584
+        },
+        {
+          "x": 1160,
+          "y": 776
+        },
+        {
+          "x": 1092,
+          "y": 996
+        }
+      ]
+    }
+  }
+}
