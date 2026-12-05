@@ -31,11 +31,14 @@ tem dois pacotes:
 
 - **`matriz`**, o que o ENEM avalia: `MatrizDeReferencia`, `EixoCognitivo`, `AreaDoConhecimento`, `MatrizDeArea`,
   `CompetenciaDeArea` e `Habilidade`;
-- **`exame`**, as provas e as questões: `EdicaoDoEnem`, `Prova` (com os *subkinds* `ProvaRegular` e
-  `ProvaDeReaplicacao`), `Caderno` (com o *subkind* `CadernoAdaptado`), `Questao` e `Item`.
+- **`exame`**, as provas, os cadernos e os itens: `EdicaoDoEnem`, `Prova` (com os *subkinds* `ProvaRegular` e
+  `ProvaDeReaplicacao`), `Caderno` (com o *subkind* `CadernoAdaptado`), o relator `PosicaoNoCaderno`, e o `Item`,
+  com o papel `Questao`, o *subkind* `ItemDeLinguaEstrangeira`, as fases `ItemCalibrado` e `ItemAbandonado` e as
+  qualidades `Discriminacao`, `Dificuldade` e `AcertoAoAcaso`.
 
-São 11 *kinds*, 3 *subkinds*, 4 enumerações e 11 relações, 6 delas de partes (*componenthood*). Os pacotes se
-ligam em dois pontos: a **prova pertence a uma área** do conhecimento, e o **item avalia uma habilidade**.
+São 10 *kinds*, 4 *subkinds*, 2 fases, 1 papel, 1 relator, 3 qualidades, 5 enumerações e 15 relações: 5 de partes
+(*componenthood*), 2 mediações, 3 caracterizações, 1 comparativa e 4 associações. Os pacotes se ligam em dois
+pontos: a **prova pertence a uma área** do conhecimento, e o **item avalia uma habilidade**.
 
 <p align="center">
   <img src="ontologia/diagramas/matriz.png" alt="Diagrama do pacote matriz" width="38%">
@@ -45,14 +48,19 @@ ligam em dois pontos: a **prova pertence a uma área** do conhecimento, e o **it
 
 Decisões de modelagem tomadas a partir dos dados:
 
-- **Questão e item são classes distintas.** O mesmo item aparece em vários cadernos, em posições diferentes. O
-  gabarito, a habilidade e os parâmetros da TRI são do item; a posição é da questão, isto é, do item naquele
-  caderno.
+- **A posição no caderno é um relator, e a questão é um papel do item.** O mesmo item aparece em vários cadernos,
+  em posições diferentes. O gabarito, a habilidade e os parâmetros da TRI são do item; o número da posição e a
+  marca de item adaptado são da ligação entre o caderno e o item. Essa ligação é o relator `PosicaoNoCaderno`, que
+  media o `Caderno` e a `Questao`: o item é questão enquanto uma posição o puser num caderno.
+- **A habilidade avaliada é uma relação direta** (`avalia`): ela não muda, não tem propriedades próprias e não funda
+  nenhum papel, então um relator ali não acrescentaria nada.
+- **A situação na TRI são fases, e os parâmetros são qualidades.** O INEP calibra cada item ou o abandona (como o
+  item anulado do recorte). O item calibrado tem as qualidades `Discriminacao`, `Dificuldade` e `AcertoAoAcaso`,
+  e a relação comparativa `maisDificilQue` é derivada da dificuldade.
 - **A reaplicação é outra prova.** Os cadernos da reaplicação não têm nenhum item em comum com os da aplicação
   regular, por isso a aplicação é um *subkind* da prova, com um conjunto de generalização disjunto e completo.
 - **Cadernos adaptados** (para o ledor e a videoprova em Libras) são um *subkind* do caderno, com o recurso de
-  acessibilidade.
-- **Parâmetros da TRI opcionais**, porque os itens abandonados pelo INEP não têm esses parâmetros.
+  acessibilidade; os **itens de língua estrangeira**, um *subkind* do item, com a língua.
 - **Só as ligações que as fontes trazem:** a matriz não liga os eixos cognitivos a competências ou habilidades,
   e o modelo também não.
 
@@ -65,9 +73,12 @@ Cada classe vira um rótulo, cada relação vira um tipo de relação e cada atr
 | No modelo | No Neo4j | Exemplo |
 |---|---|---|
 | *kind* | rótulo `Enem` + o nome da classe, mais o rótulo `Enem` | `(:EnemItem:Enem)` |
-| *subkind* | mais um rótulo no mesmo nó | `(:EnemProva:EnemProvaRegular:Enem)` |
+| *subkind*, *phase*, *role* | mais um rótulo no mesmo nó | `(:EnemItem:EnemQuestao:EnemItemCalibrado:Enem)` |
+| *relator* | nó próprio, com uma relação para cada mediação | `(:EnemPosicaoNoCaderno)-[:MEDEIA_CADERNO]->(:EnemCaderno)` |
+| *quality* | propriedade do nó caracterizado, com o valor da qualidade | `dificuldade` |
+| relação comparativa | não é gravada; é calculada pela qualidade | `i.dificuldade > j.dificuldade` |
 | relação | tipo com o nome em maiúsculas, no mesmo sentido | `temCompetencia` → `TEM_COMPETENCIA` |
-| atributo | propriedade de mesmo nome | `parametroB` |
+| atributo | propriedade de mesmo nome | `gabarito` |
 | valor de enumeração | texto | `cor: 'Azul'` |
 
 O prefixo `Enem` e o rótulo `Enem` em todos os nós deixam o grafo conviver com outros dados no mesmo banco e ser
@@ -75,13 +86,14 @@ removido com um único script. Cada classe com chave natural tem uma restrição
 `LOAD CSV` com `MERGE`, que pode rodar de novo sem duplicar nada.
 
 **O recorte carregado:** a matriz de Matemática e suas Tecnologias (7 competências e 30 habilidades), os 5 eixos
-cognitivos e a prova regular de Matemática de 2018 no caderno 459 (Azul), com 44 itens válidos. Ao todo, **136 nós
-e 179 relações**. O modelo e os scripts aceitam outras áreas, outros cadernos e outras edições.
+cognitivos e a prova regular de Matemática de 2018 no caderno 459 (Azul), com as 45 posições e os 45 itens: 44
+calibrados e 1 anulado. Ao todo, **138 nós e 182 relações**. O modelo e os scripts aceitam outras áreas, outros
+cadernos e outras edições.
 
 <p align="center">
   <img src="relatorio/figuras/instancias_item.png" alt="O item 85892 no grafo, da edição até a área do conhecimento" width="90%">
   <br>
-  <em>O item 85892 no grafo: da edição à prova, ao caderno e à questão, e do item à habilidade, à competência e à
+  <em>O item 85892 no grafo: da edição à prova, ao caderno e à posição, e do item à habilidade, à competência e à
   área, que fecha o ciclo na prova.</em>
 </p>
 
@@ -95,8 +107,8 @@ As consultas estão em [`cypher/04_consultas.cypher`](cypher/04_consultas.cypher
 | **QC1** | Quais competências e habilidades compõem a matriz de uma área do conhecimento? | 7 competências, de C1 (H1–H5) a C7 (H27–H30), e 30 habilidades |
 | **QC2** | A que competência e a que área pertence uma habilidade, e que outras habilidades estão na mesma competência? | A H20 é da competência C5, de Matemática e suas Tecnologias; as outras são H19, H21, H22 e H23 |
 | **QC3** | Quais itens de uma prova avaliam uma habilidade, em que posição aparecem no caderno e qual é o gabarito de cada um? | Para a H20: o item 66805 (posição 142, gabarito E) e o 96201 (posição 152, gabarito B) |
-| **QC4** | Quais habilidades e competências foram mais cobradas em uma prova, e quais ficaram sem nenhum item? | A C5 é a mais cobrada, com 9 itens, e a C4 a menos, com 4; nenhuma habilidade ficou sem item |
-| **QC5** | Qual é o item mais difícil de cada competência, segundo o parâmetro de dificuldade da TRI? | Um item por competência; o mais difícil da prova é o 85892 (C3, H12, b = 4,78), a última questão do caderno |
+| **QC4** | Quais habilidades e competências foram mais cobradas em uma prova, e quais ficaram sem nenhum item? | A C1 e a C5 são as mais cobradas, com 9 itens cada (a C1 conta o item anulado), e a C4 a menos, com 4; nenhuma habilidade ficou sem item |
+| **QC5** | Qual é o item mais difícil de cada competência, segundo o parâmetro de dificuldade da TRI? | Um item calibrado por competência; o mais difícil da prova é o 85892 (C3, H12, dificuldade 4,78), a última questão do caderno |
 | **QC6** | Quais são os eixos cognitivos da Matriz de Referência, comuns a todas as áreas do conhecimento? | Os 5 eixos: DL, CF, SP, CA e EP |
 
 Exemplo, a QC3:
@@ -106,9 +118,9 @@ MATCH (:EnemEdicaoDoEnem {ano: 2018})-[:TEM_PROVA]->(p:EnemProvaRegular)
       -[:PERTENCE_A]->(a:EnemAreaDoConhecimento {sigla: 'MT'})
 MATCH (a)<-[:REFERE_SE_A]-(:EnemMatrizDeArea)-[:TEM_COMPETENCIA]->(:EnemCompetenciaDeArea)
       -[:TEM_HABILIDADE]->(h:EnemHabilidade {numero: 20})
-MATCH (p)-[:TEM_CADERNO]->(cad:EnemCaderno)-[:TEM_QUESTAO]->(q:EnemQuestao)-[:APRESENTA]->(i:EnemItem)
-      -[:AVALIA]->(h)
-RETURN i.codigo AS item, q.posicao AS posicao, i.gabarito AS gabarito, cad.codigo AS caderno, cad.cor AS cor
+MATCH (p)-[:TEM_CADERNO]->(cad:EnemCaderno)<-[:MEDEIA_CADERNO]-(pos:EnemPosicaoNoCaderno)
+      -[:MEDEIA_QUESTAO]->(q:EnemQuestao)-[:AVALIA]->(h)
+RETURN q.codigo AS item, pos.numero AS posicao, q.gabarito AS gabarito, cad.codigo AS caderno, cad.cor AS cor
 ORDER BY caderno, posicao;
 ```
 
@@ -133,14 +145,14 @@ No Neo4j Desktop ou no Docker, use a pasta de importação da sua instância (a 
 ```bash
 cypher-shell -u neo4j -f cypher/01_restricoes.cypher   # as restrições de unicidade
 cypher-shell -u neo4j -f cypher/02_matriz.cypher       # a Matriz de Referência: eixos, competências, habilidades
-cypher-shell -u neo4j -f cypher/03_itens.cypher        # o exame: edição, prova, caderno, questões e itens
+cypher-shell -u neo4j -f cypher/03_itens.cypher        # o exame: edição, prova, caderno, posições e itens
 ```
 
 **3. Confira a carga:**
 
 ```cypher
-MATCH (n:Enem) RETURN count(n) AS nos;                       // 136
-MATCH (:Enem)-[r]->(:Enem) RETURN count(r) AS relacoes;      // 179
+MATCH (n:Enem) RETURN count(n) AS nos;                       // 138
+MATCH (:Enem)-[r]->(:Enem) RETURN count(r) AS relacoes;      // 182
 ```
 
 **4. Rode as consultas** de [`cypher/04_consultas.cypher`](cypher/04_consultas.cypher), uma por vez.
@@ -162,7 +174,8 @@ npx --package=tonto-language@0.9.4 tonto gufo ontologia/enem.tonto --write   # g
 ├── ontologia/
 │   ├── enem.tonto                      o modelo em OntoUML, na Tonto
 │   ├── enem.ttl                        a exportação para OWL (gUFO)
-│   └── diagramas/                      os diagramas do modelo
+│   ├── diagramas/                      os diagramas do modelo
+│   └── views/                          a disposição dos diagramas no visualizador da Tonto
 ├── cypher/
 │   ├── 01_restricoes.cypher            as restrições de unicidade
 │   ├── 02_matriz.cypher                a carga da Matriz de Referência

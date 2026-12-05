@@ -33,9 +33,9 @@ MATCH (:EnemEdicaoDoEnem {ano: 2018})-[:TEM_PROVA]->(p:EnemProvaRegular)
       -[:PERTENCE_A]->(a:EnemAreaDoConhecimento {sigla: 'MT'})
 MATCH (a)<-[:REFERE_SE_A]-(:EnemMatrizDeArea)-[:TEM_COMPETENCIA]->(:EnemCompetenciaDeArea)
       -[:TEM_HABILIDADE]->(h:EnemHabilidade {numero: 20})
-MATCH (p)-[:TEM_CADERNO]->(cad:EnemCaderno)-[:TEM_QUESTAO]->(q:EnemQuestao)-[:APRESENTA]->(i:EnemItem)
-      -[:AVALIA]->(h)
-RETURN i.codigo AS item, q.posicao AS posicao, i.gabarito AS gabarito, cad.codigo AS caderno, cad.cor AS cor
+MATCH (p)-[:TEM_CADERNO]->(cad:EnemCaderno)<-[:MEDEIA_CADERNO]-(pos:EnemPosicaoNoCaderno)
+      -[:MEDEIA_QUESTAO]->(q:EnemQuestao)-[:AVALIA]->(h)
+RETURN q.codigo AS item, pos.numero AS posicao, q.gabarito AS gabarito, cad.codigo AS caderno, cad.cor AS cor
 ORDER BY caderno, posicao;
 ```
 
@@ -48,9 +48,9 @@ MATCH (:EnemEdicaoDoEnem {ano: 2018})-[:TEM_PROVA]->(p:EnemProvaRegular)
       -[:PERTENCE_A]->(a:EnemAreaDoConhecimento {sigla: 'MT'})
 MATCH (a)<-[:REFERE_SE_A]-(:EnemMatrizDeArea)-[:TEM_COMPETENCIA]->(c:EnemCompetenciaDeArea)
       -[:TEM_HABILIDADE]->(h:EnemHabilidade)
-OPTIONAL MATCH (h)<-[:AVALIA]-(i:EnemItem)<-[:APRESENTA]-(:EnemQuestao)<-[:TEM_QUESTAO]-(:EnemCaderno)
-      <-[:TEM_CADERNO]-(p)
-WITH c, h, count(DISTINCT i) AS n
+OPTIONAL MATCH (h)<-[:AVALIA]-(q:EnemQuestao)<-[:MEDEIA_QUESTAO]-(:EnemPosicaoNoCaderno)
+      -[:MEDEIA_CADERNO]->(:EnemCaderno)<-[:TEM_CADERNO]-(p)
+WITH c, h, count(DISTINCT q) AS n
 ORDER BY h.numero
 RETURN 'C' + c.numero AS competencia, sum(n) AS itens, collect('H' + h.numero + ': ' + n) AS itens_por_habilidade,
        collect(CASE WHEN n = 0 THEN 'H' + h.numero END) AS habilidades_sem_item
@@ -63,13 +63,13 @@ Código:
 
 ```cypher
 MATCH (:EnemAreaDoConhecimento {sigla: 'MT'})<-[:REFERE_SE_A]-(:EnemMatrizDeArea)
-      -[:TEM_COMPETENCIA]->(c:EnemCompetenciaDeArea)-[:TEM_HABILIDADE]->(:EnemHabilidade)<-[:AVALIA]-(i:EnemItem)
-WITH c, max(i.parametroB) AS maior_b
-MATCH (c)-[:TEM_HABILIDADE]->(h:EnemHabilidade)<-[:AVALIA]-(i:EnemItem {parametroB: maior_b})
-      <-[:APRESENTA]-(q:EnemQuestao)
-RETURN 'C' + c.numero AS competencia, i.codigo AS item, 'H' + h.numero AS habilidade, i.parametroB AS parametro_b,
-       i.gabarito AS gabarito, q.posicao AS posicao
-ORDER BY parametro_b DESC, competencia;
+      -[:TEM_COMPETENCIA]->(c:EnemCompetenciaDeArea)-[:TEM_HABILIDADE]->(:EnemHabilidade)<-[:AVALIA]-(i:EnemItemCalibrado)
+WITH c, max(i.dificuldade) AS maior_dificuldade
+MATCH (c)-[:TEM_HABILIDADE]->(h:EnemHabilidade)<-[:AVALIA]-(i:EnemItemCalibrado {dificuldade: maior_dificuldade})
+      <-[:MEDEIA_QUESTAO]-(pos:EnemPosicaoNoCaderno)
+RETURN 'C' + c.numero AS competencia, i.codigo AS item, 'H' + h.numero AS habilidade, i.dificuldade AS dificuldade,
+       i.gabarito AS gabarito, pos.numero AS posicao
+ORDER BY dificuldade DESC, competencia;
 ```
 
 QC6: Quais são os eixos cognitivos da Matriz de Referência, comuns a todas as áreas do conhecimento?

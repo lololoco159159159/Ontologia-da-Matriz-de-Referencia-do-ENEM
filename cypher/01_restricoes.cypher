@@ -25,8 +25,8 @@ FOR (n:EnemProva) REQUIRE n.chave IS UNIQUE;
 CREATE CONSTRAINT enem_caderno IF NOT EXISTS
 FOR (n:EnemCaderno) REQUIRE n.codigo IS UNIQUE;
 
-CREATE CONSTRAINT enem_questao IF NOT EXISTS
-FOR (n:EnemQuestao) REQUIRE (n.caderno, n.item) IS UNIQUE;
+CREATE CONSTRAINT enem_posicao_no_caderno IF NOT EXISTS
+FOR (n:EnemPosicaoNoCaderno) REQUIRE (n.caderno, n.item) IS UNIQUE;
 
 CREATE CONSTRAINT enem_item IF NOT EXISTS
 FOR (n:EnemItem) REQUIRE n.codigo IS UNIQUE;

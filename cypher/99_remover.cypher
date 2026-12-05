@@ -9,5 +9,5 @@ DROP CONSTRAINT enem_habilidade IF EXISTS;
 DROP CONSTRAINT enem_edicao_do_enem IF EXISTS;
 DROP CONSTRAINT enem_prova IF EXISTS;
 DROP CONSTRAINT enem_caderno IF EXISTS;
-DROP CONSTRAINT enem_questao IF EXISTS;
+DROP CONSTRAINT enem_posicao_no_caderno IF EXISTS;
 DROP CONSTRAINT enem_item IF EXISTS;
