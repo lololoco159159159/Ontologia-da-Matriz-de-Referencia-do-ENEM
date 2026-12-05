@@ -200,9 +200,10 @@ relator PosicaoNoCaderno {
     itemAdaptado: const boolean
 }
 
-/// A habilidade da matriz que o item avalia. É sempre uma habilidade da matriz da mesma
-/// área da prova em que o item aparece: nos microdados, ela vem como a área do item e um
-/// número de 1 a 30.
+/// A habilidade da matriz que o item avalia. O item é elaborado para avaliar uma só
+/// habilidade, a mesma em todos os cadernos em que aparece, da matriz da área da sua prova;
+/// nos microdados, ela vem como a área do item e um número de 1 a 30 (CO_HABILIDADE). Uma
+/// habilidade pode não ser avaliada por nenhum item, como a H13 de Linguagens em 2018.
 relation Item [*] -- avalia -- [1] (const) Habilidade
 
 /// As provas objetivas da edição.
